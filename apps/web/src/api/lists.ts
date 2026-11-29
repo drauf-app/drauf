@@ -99,6 +99,17 @@ export function fetchCategories(): Promise<Category[]> {
   return apiJson<Category[]>('/api/categories');
 }
 
+/** Per-item purchase statistics from the event log (#87). */
+export interface ItemPurchaseStats {
+  timesBought: number;
+  lastBoughtAt: string | null;
+  medianIntervalDays: number | null;
+}
+
+export function fetchItemStats(name: string): Promise<ItemPurchaseStats> {
+  return apiJson<ItemPurchaseStats>(`/api/catalog/stats?name=${encodeURIComponent(name)}`);
+}
+
 /** Creates a household category; the base set stays seeded (#114). */
 export function createCategory(name: string): Promise<Category> {
   return apiJson<Category>('/api/categories', { method: 'POST', body: JSON.stringify({ name }) });

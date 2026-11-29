@@ -10,6 +10,7 @@ import {
   listListMemberUsers,
   listMealSlots,
   listPortionsForEntries,
+  listPurchaseEvents,
   listStores,
 } from '../db/repositories.js';
 import type { Household } from '../db/schema/types.js';
@@ -29,7 +30,7 @@ export const EXPORT_VERSION = 1;
  * tokens (part of the backup story next to the DB dump).
  */
 export async function buildHouseholdExport(database: Database, household: Household) {
-  const [users, categories, stores, slots, plan, usage, lists] = await Promise.all([
+  const [users, categories, stores, slots, plan, usage, lists, purchases] = await Promise.all([
     listHouseholdMemberUsers(database, household.id),
     listCategories(database, household.id),
     listStores(database, household.id),
@@ -37,6 +38,7 @@ export async function buildHouseholdExport(database: Database, household: Househ
     listAllPlanEntries(database, household.id),
     listCatalogUsage(database, household.id),
     listHouseholdLists(database, household.id),
+    listPurchaseEvents(database, household.id),
   ]);
 
   return {
@@ -59,6 +61,8 @@ export async function buildHouseholdExport(database: Database, household: Househ
     mealSlots: slots,
     planEntries: plan,
     catalogUsage: usage,
+    // Purchase history (#87) — part of the backup like everything else.
+    purchaseEvents: purchases,
     lists: await Promise.all(
       lists.map(async (list) => {
         const entries = await listEntriesForList(database, list.id);

@@ -20,6 +20,7 @@ import type {
   OidcTransaction,
   PlanEntry,
   PortionOrigin,
+  PurchaseEvent,
   RefreshToken,
   Store,
   User,
@@ -893,6 +894,66 @@ export async function getStoreExcludedCategories(
     .where(eq(t.storeExcludedCategories.storeId, storeId))
     .orderBy(asc(t.storeExcludedCategories.categoryId));
   return rows.map((row) => row.categoryId);
+}
+
+/** One purchase event per check-off (#87). */
+export async function recordPurchaseEvent(
+  database: Database,
+  input: Omit<PurchaseEvent, 'id'>,
+): Promise<void> {
+  const { db, t } = unwrap(database);
+  await db.insert(t.purchaseEvents).values({ id: newId(), ...input });
+}
+
+/** The undo path: unchecking removes the entry's latest purchase event. */
+export async function removePurchaseEventForEntry(
+  database: Database,
+  entryId: string,
+): Promise<void> {
+  const { db, t } = unwrap(database);
+  const rows = await db
+    .select({ id: t.purchaseEvents.id })
+    .from(t.purchaseEvents)
+    .where(eq(t.purchaseEvents.entryId, entryId))
+    .orderBy(desc(t.purchaseEvents.boughtAt))
+    .limit(1);
+  const latest = rows[0];
+  if (latest !== undefined) {
+    await db.delete(t.purchaseEvents).where(eq(t.purchaseEvents.id, latest.id));
+  }
+}
+
+/** All purchase timestamps of one item, oldest first. */
+export async function listPurchaseTimes(
+  database: Database,
+  householdId: string,
+  nameNormalized: string,
+): Promise<Date[]> {
+  const { db, t } = unwrap(database);
+  const rows = await db
+    .select({ boughtAt: t.purchaseEvents.boughtAt })
+    .from(t.purchaseEvents)
+    .where(
+      and(
+        eq(t.purchaseEvents.householdId, householdId),
+        eq(t.purchaseEvents.nameNormalized, nameNormalized),
+      ),
+    )
+    .orderBy(asc(t.purchaseEvents.boughtAt));
+  return rows.map((row) => row.boughtAt);
+}
+
+/** The household's whole purchase history, for the JSON export. */
+export async function listPurchaseEvents(
+  database: Database,
+  householdId: string,
+): Promise<PurchaseEvent[]> {
+  const { db, t } = unwrap(database);
+  return db
+    .select()
+    .from(t.purchaseEvents)
+    .where(eq(t.purchaseEvents.householdId, householdId))
+    .orderBy(asc(t.purchaseEvents.boughtAt));
 }
 
 export async function createMealSlot(

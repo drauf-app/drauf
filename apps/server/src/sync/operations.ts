@@ -14,6 +14,8 @@ import {
   markOperationApplied,
   recordCatalogNote,
   recordCatalogVariant,
+  recordPurchaseEvent,
+  removePurchaseEventForEntry,
   setCatalogUsageIcon,
   setEntryChecked,
   updateEntryPortion,
@@ -317,6 +319,22 @@ async function applyCheck(ctx: Context, data: Record<string, unknown>): Promise<
   }
   const state = { checkedAt: new Date(ctx.effectiveTime), checkedById: ctx.userId };
   await setEntryChecked(ctx.database, entry.id, state);
+  // Purchase history (#87): one event per real check-off; the op-id dedup
+  // already makes replays no-ops before this point.
+  const householdId = await getListHouseholdId(ctx.database, entry.listId);
+  if (householdId !== undefined) {
+    const view = await getEntryView(ctx.database, { ...entry, ...state }, ctx.catalog);
+    await recordPurchaseEvent(ctx.database, {
+      householdId,
+      listId: entry.listId,
+      entryId: entry.id,
+      nameNormalized: entry.nameNormalized,
+      name: entry.name,
+      quantities: JSON.stringify(view.quantities),
+      checkedById: ctx.userId,
+      boughtAt: state.checkedAt,
+    });
+  }
   await publishEntry(ctx, 'entry.checked', { ...entry, ...state });
   return { id: '', status: 'applied', entryId: entry.id };
 }
@@ -332,6 +350,8 @@ async function applyUncheck(ctx: Context, data: Record<string, unknown>): Promis
   }
   const state = { checkedAt: null, checkedById: null };
   await setEntryChecked(ctx.database, entry.id, state);
+  // The undo removes the purchase event the check-off wrote (#87).
+  await removePurchaseEventForEntry(ctx.database, entry.id);
   await publishEntry(ctx, 'entry.unchecked', { ...entry, ...state });
   return { id: '', status: 'applied', entryId: entry.id };
 }

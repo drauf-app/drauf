@@ -17,6 +17,8 @@ import {
   isCategoryLinkedToList,
   recordCatalogNote,
   recordCatalogVariant,
+  recordPurchaseEvent,
+  removePurchaseEventForEntry,
   setCatalogUsageCategory,
   setCatalogUsageIcon,
   setEntryChecked,
@@ -333,9 +335,30 @@ export function entryRoutes(
           const auth = requireAuthUser(reply, request.authUser);
           const resolved = await resolve(reply, auth.id, request.params.id, request.params.entryId);
           if (resolved?.entry === undefined) return reply;
+          const wasChecked = resolved.entry.checkedAt !== null;
           const state = makeState(auth);
           await setEntryChecked(database, resolved.entry.id, state);
           const view = await getEntryView(database, { ...resolved.entry, ...state }, catalog);
+          // Purchase history (#87): only real state transitions count — a
+          // repeated check never doubles an event, the undo removes it.
+          if (action === 'check' && !wasChecked && state.checkedAt !== null) {
+            const householdId = await getListHouseholdId(database, resolved.entry.listId);
+            if (householdId !== undefined) {
+              await recordPurchaseEvent(database, {
+                householdId,
+                listId: resolved.entry.listId,
+                entryId: resolved.entry.id,
+                nameNormalized: resolved.entry.nameNormalized,
+                name: resolved.entry.name,
+                quantities: JSON.stringify(view.quantities),
+                checkedById: auth.id,
+                boughtAt: state.checkedAt,
+              });
+            }
+          }
+          if (action === 'uncheck' && wasChecked) {
+            await removePurchaseEventForEntry(database, resolved.entry.id);
+          }
           hub.publish(listTopic(resolved.entry.listId), {
             type: action === 'check' ? 'entry.checked' : 'entry.unchecked',
             data: view,

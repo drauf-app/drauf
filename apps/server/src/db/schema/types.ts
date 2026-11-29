@@ -114,6 +114,19 @@ export interface StoreExcludedCategory {
   categoryId: string;
 }
 
+/** One check-off, surviving the entry's deletion (#87). */
+export interface PurchaseEvent {
+  id: string;
+  householdId: string;
+  listId: string | null;
+  entryId: string;
+  nameNormalized: string;
+  name: string;
+  quantities: string | null;
+  checkedById: string | null;
+  boughtAt: Date;
+}
+
 export interface MealSlot {
   id: string;
   householdId: string;
@@ -241,12 +254,14 @@ type _PgStoreCategory = Assert<Eq<typeof pg.storeCategories.$inferSelect, StoreC
 type _PgStoreExcludedCategory = Assert<
   Eq<typeof pg.storeExcludedCategories.$inferSelect, StoreExcludedCategory>
 >;
+type _PgPurchaseEvent = Assert<Eq<typeof pg.purchaseEvents.$inferSelect, PurchaseEvent>>;
 type _SqliteCategory = Assert<Eq<typeof sqlite.categories.$inferSelect, Category>>;
 type _SqliteStore = Assert<Eq<typeof sqlite.stores.$inferSelect, Store>>;
 type _SqliteStoreCategory = Assert<Eq<typeof sqlite.storeCategories.$inferSelect, StoreCategory>>;
 type _SqliteStoreExcludedCategory = Assert<
   Eq<typeof sqlite.storeExcludedCategories.$inferSelect, StoreExcludedCategory>
 >;
+type _SqlitePurchaseEvent = Assert<Eq<typeof sqlite.purchaseEvents.$inferSelect, PurchaseEvent>>;
 type _PgAppliedOperation = Assert<Eq<typeof pg.appliedOperations.$inferSelect, AppliedOperation>>;
 type _SqliteAppliedOperation = Assert<
   Eq<typeof sqlite.appliedOperations.$inferSelect, AppliedOperation>

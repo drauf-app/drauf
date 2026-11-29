@@ -2013,6 +2013,14 @@ button:disabled {
   gap: 0.4rem;
 }
 
+/* "3× gekauft · zuletzt vor 5 Tagen" above the fields (#87). */
+.entry-edit-stats {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
 .entry-edit-actions .danger {
   margin-left: auto;
   color: var(--error);

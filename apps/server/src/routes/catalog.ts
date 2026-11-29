@@ -3,8 +3,14 @@ import { normalizeItemName } from '@drauf/shared';
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import type { AuthGuards, AuthUser } from '../auth/guard.js';
 import type { Database } from '../db/index.js';
-import { listCategories, parseVariants, searchCatalogUsage } from '../db/repositories.js';
+import {
+  listCategories,
+  listPurchaseTimes,
+  parseVariants,
+  searchCatalogUsage,
+} from '../db/repositories.js';
 import { getHouseholdForMember } from '../households/service.js';
+import { purchaseStats } from '../lists/purchases.js';
 
 const suggestQuery = {
   type: 'object',
@@ -123,6 +129,33 @@ export function catalogRoutes(
         }
 
         return suggestions.slice(0, limit);
+      },
+    );
+
+    /** Per-item purchase statistics from the event log (#87). */
+    app.get<{ Querystring: { name: string } }>(
+      '/stats',
+      {
+        schema: {
+          querystring: {
+            type: 'object',
+            required: ['name'],
+            properties: { name: { type: 'string', minLength: 1, maxLength: 100 } },
+            additionalProperties: false,
+          },
+        },
+      },
+      async (request, reply) => {
+        const auth = requireAuthUser(reply, request.authUser);
+        const household = await getHouseholdForMember(database, auth.id);
+        if (household === undefined) {
+          return reply.code(404).send({ error: 'not_found' });
+        }
+        const nameNormalized = normalizeItemName(request.query.name);
+        if (nameNormalized === '') {
+          return purchaseStats([]);
+        }
+        return purchaseStats(await listPurchaseTimes(database, household.id, nameNormalized));
       },
     );
   };
