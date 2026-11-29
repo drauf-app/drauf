@@ -12,6 +12,7 @@ import { PlanPage } from './pages/PlanPage';
 import { PlanPrintPage } from './pages/PlanPrintPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
+import { StatsPage } from './pages/StatsPage';
 import { StoresPage } from './pages/StoresPage';
 
 export function App() {
@@ -26,6 +27,7 @@ export function App() {
             <Route path="/lists/:id" element={<ListPage />} />
             <Route path="/plan" element={<PlanPage />} />
             <Route path="/stores" element={<StoresPage />} />
+            <Route path="/stats" element={<StatsPage />} />
             <Route path="/import" element={<ImportPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/items" element={<CatalogItemsPage />} />

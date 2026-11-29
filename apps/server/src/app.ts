@@ -27,6 +27,7 @@ import { listRoutes } from './routes/lists.js';
 import { oidcRoutes } from './routes/oidc.js';
 import { planRoutes } from './routes/plan.js';
 import { settingsRoutes } from './routes/settings.js';
+import { statsRoutes } from './routes/stats.js';
 import { storeRoutes } from './routes/stores.js';
 import { syncRoutes } from './routes/sync.js';
 import { userRoutes } from './routes/users.js';
@@ -135,6 +136,7 @@ export async function buildApp(
   });
   const updateChecker =
     options.updateChecker ?? createUpdateChecker({ currentVersion: config.version });
+  await app.register(statsRoutes(database, guards, catalogIndex), { prefix: '/api/stats' });
   await app.register(settingsRoutes(settings, guards, updateChecker), {
     prefix: '/api/admin/settings',
   });
