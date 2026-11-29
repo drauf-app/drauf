@@ -1,0 +1,83 @@
+import type { ReactNode } from 'react';
+
+/**
+ * Small mono UI icons, hand-drawn strokes painted in currentColor — the same
+ * design language as the item line art, with no icon library (strict CSP).
+ * Decorative only: every usage carries its own text label.
+ */
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      className="ui-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function MoreIcon() {
+  return (
+    <Icon>
+      <circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none" />
+    </Icon>
+  );
+}
+
+export function EditIcon() {
+  return (
+    <Icon>
+      <path d="M4 20l1.4-4.6L16.8 4a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.6 18.6 4 20z" />
+    </Icon>
+  );
+}
+
+export function MembersIcon() {
+  return (
+    <Icon>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3.4 19.2c0-3 2.6-4.7 5.6-4.7s5.6 1.7 5.6 4.7" />
+      <circle cx="16.8" cy="9.2" r="2.6" />
+      <path d="M16.2 14.7c2.6.3 4.6 1.8 4.6 4.1" />
+    </Icon>
+  );
+}
+
+export function PrintIcon() {
+  return (
+    <Icon>
+      <path d="M7 8V3h10v5" />
+      <rect x="4" y="8" width="16" height="7" rx="2" />
+      <rect x="7" y="15" width="10" height="6" />
+    </Icon>
+  );
+}
+
+export function ArchiveIcon() {
+  return (
+    <Icon>
+      <rect x="3" y="4" width="18" height="4" rx="1" />
+      <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
+      <path d="M10 12.5h4" />
+    </Icon>
+  );
+}
+
+export function TrashIcon() {
+  return (
+    <Icon>
+      <path d="M4 7h16" />
+      <path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+      <path d="M6.2 7l.9 12.1a1 1 0 0 0 1 .9h7.8a1 1 0 0 0 1-.9L17.8 7" />
+      <path d="M10 11v6M14 11v6" />
+    </Icon>
+  );
+}

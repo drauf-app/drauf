@@ -138,6 +138,7 @@ export const de = {
     deleteConfirm: 'Diese Liste und alle ihre Einträge löschen?',
     viewRows: 'Als Liste anzeigen',
     viewTiles: 'Als Kacheln anzeigen',
+    menu: 'Aktionen',
     members: 'Mitglieder',
     memberToggle: 'Mitglied',
     owner: 'Inhaber',

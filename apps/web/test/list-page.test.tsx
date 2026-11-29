@@ -450,7 +450,8 @@ describe('entry editing', () => {
     const user = userEvent.setup();
 
     await screen.findByText('Milch');
-    await user.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+    await user.click(screen.getByRole('button', { name: 'Aktionen' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Bearbeiten' }));
     await user.click(screen.getByRole('button', { name: 'Icon wählen' }));
     await user.click(screen.getByRole('button', { name: '🎁' }));
     await user.click(screen.getByRole('button', { name: 'Blau' }));
@@ -762,7 +763,8 @@ describe('deleting through the editor', () => {
     renderListPage();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Mitglieder' }));
+    await user.click(await screen.findByRole('button', { name: 'Aktionen' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Mitglieder' }));
     const resi = screen.getByLabelText('Mitglied: Resi') as HTMLInputElement;
     expect(resi.checked).toBe(false);
     // An existing member shows checked — the assertion the 0.1.21 bug needed.
@@ -810,7 +812,8 @@ describe('deleting through the editor', () => {
     renderListPage();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Mitglieder' }));
+    await user.click(await screen.findByRole('button', { name: 'Aktionen' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Mitglieder' }));
     await user.click(screen.getByLabelText('Mitglied: Resi'));
 
     // The server's truth wins: the box falls back to unchecked, with an error.

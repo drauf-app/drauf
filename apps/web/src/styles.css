@@ -1630,6 +1630,72 @@ button:disabled {
   }
 }
 
+/* Small mono UI icons (inline SVG, currentColor). */
+.ui-icon {
+  width: 1.1em;
+  height: 1.1em;
+  flex-shrink: 0;
+}
+
+/* One ⋯ menu instead of a row of text buttons: list actions dropdown. */
+.menu-wrap {
+  position: relative;
+  margin-left: auto;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.3rem);
+  min-width: 12rem;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.3rem;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 14%);
+  z-index: 20;
+}
+
+.menu button,
+.menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border: none;
+  background: none;
+  border-radius: calc(var(--radius) - 4px);
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+}
+
+.menu button:hover,
+.menu a:hover,
+.menu button:focus-visible,
+.menu a:focus-visible {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.menu .danger {
+  color: var(--error);
+}
+
+.menu .danger:hover,
+.menu .danger:focus-visible {
+  background: color-mix(in srgb, var(--error) 10%, transparent);
+}
+
+.menu-separator {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0.25rem 0.4rem;
+}
+
 /* List members panel (#129): share a list per household member (L2). */
 .list-members {
   display: flex;
