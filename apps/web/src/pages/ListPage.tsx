@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import {
   type AddEntryInput,
   addEntry,
+  addListMember,
   checkEntry,
   deleteEntry,
   deleteList,
@@ -13,10 +14,19 @@ import {
   type PatchEntryInput,
   patchEntry,
   patchList,
+  removeListMember,
 } from '../api/lists';
+import { fetchHousehold } from '../api/plan';
 import { fetchStores } from '../api/stores';
-import type { Category, EntryView, ListDetail, StoreWithOrder } from '../api/types';
+import type {
+  Category,
+  EntryView,
+  HouseholdMember,
+  ListDetail,
+  StoreWithOrder,
+} from '../api/types';
 import { ApiError, useAuth } from '../auth/store';
+import { Avatar } from '../components/Avatar';
 import { ColorSwatches } from '../components/ColorSwatches';
 import { EntryEditForm } from '../components/EntryEditForm';
 import { IconPicker } from '../components/IconPicker';
@@ -250,6 +260,8 @@ export function ListPage() {
   const [stores, setStores] = useState<StoreWithOrder[]>([]);
   const [notFound, setNotFound] = useState(false);
   const [actionFailed, setActionFailed] = useState(false);
+  const [householdMembers, setHouseholdMembers] = useState<HouseholdMember[]>([]);
+  const [showMembers, setShowMembers] = useState(false);
   const [editing, setEditing] = useState<{ name: string; icon: string; color: string }>();
   const [editingId, setEditingId] = useState<string>();
   const [listView, setListView] = useState<'rows' | 'tiles'>(loadListView);
@@ -275,6 +287,19 @@ export function ListPage() {
     setCategories(categoriesResult);
     setStores(storesResult);
   }, [listId]);
+
+  useEffect(() => {
+    // Tolerant: the members panel degrades without household data (#129).
+    let cancelled = false;
+    fetchHousehold()
+      .then((household) => {
+        if (!cancelled) setHouseholdMembers(household.members);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -482,6 +507,17 @@ export function ListPage() {
     });
   }
 
+  function handleMemberToggle(userId: string, isMember: boolean): void {
+    run(async () => {
+      if (isMember) {
+        await removeListMember(listId, userId);
+      } else {
+        await addListMember(listId, userId);
+      }
+      setList(await fetchList(listId));
+    });
+  }
+
   function handleDeleteList(): void {
     if (!window.confirm(t.list.deleteConfirm)) {
       return;
@@ -629,6 +665,13 @@ export function ListPage() {
           <button type="button" onClick={handleArchive}>
             {list.archived ? t.list.unarchive : t.list.archive}
           </button>
+          <button
+            type="button"
+            aria-expanded={showMembers}
+            onClick={() => setShowMembers((previous) => !previous)}
+          >
+            {t.list.members}
+          </button>
           <Link className="plan-print-link" to={`/lists/${listId}/print`}>
             🖨 {t.list.print.action}
           </Link>
@@ -639,6 +682,31 @@ export function ListPage() {
           )}
         </div>
       </header>
+
+      {showMembers && (
+        <section className="list-members">
+          {householdMembers.map((member) => {
+            const isMember = list.members.some((user) => user.id === member.userId);
+            const isOwner = member.userId === list.ownerId;
+            // The API enforces owner-only too; others see the panel read-only.
+            const canEdit = auth.user?.id === list.ownerId && !isOwner;
+            return (
+              <label key={member.userId} className="list-member">
+                <input
+                  type="checkbox"
+                  checked={isMember}
+                  disabled={!canEdit}
+                  aria-label={`${t.list.memberToggle}: ${member.displayName}`}
+                  onChange={() => handleMemberToggle(member.userId, isMember)}
+                />
+                <Avatar name={member.displayName} userId={member.userId} url={member.avatarUrl} />
+                <span>{member.displayName}</span>
+                {isOwner && <span className="list-member-owner">{t.list.owner}</span>}
+              </label>
+            );
+          })}
+        </section>
+      )}
 
       {actionFailed && <p className="error">{t.common.error}</p>}
 
