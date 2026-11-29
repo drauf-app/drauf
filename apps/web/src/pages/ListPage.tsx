@@ -508,13 +508,43 @@ export function ListPage() {
   }
 
   function handleMemberToggle(userId: string, isMember: boolean): void {
+    // Optimistic: the checkbox is controlled by list.members, so without
+    // this it snaps back until the refetch lands — reading as "nothing
+    // happened" even though the write succeeded.
+    const source = householdMembers.find((member) => member.userId === userId);
+    setList((previous) =>
+      previous === undefined
+        ? previous
+        : {
+            ...previous,
+            members: isMember
+              ? previous.members.filter((user) => user.id !== userId)
+              : [
+                  ...previous.members,
+                  {
+                    id: userId,
+                    username: source?.username ?? '',
+                    displayName: source?.displayName ?? '',
+                    isAdmin: false,
+                    createdAt: '',
+                    avatarUrl: source?.avatarUrl ?? null,
+                    hasPassword: false,
+                  },
+                ],
+          },
+    );
     run(async () => {
-      if (isMember) {
-        await removeListMember(listId, userId);
-      } else {
-        await addListMember(listId, userId);
+      try {
+        if (isMember) {
+          await removeListMember(listId, userId);
+        } else {
+          await addListMember(listId, userId);
+        }
+      } finally {
+        // The server's truth wins either way: confirms the optimistic
+        // state on success, reverts it on failure.
+        setList(await fetchList(listId));
       }
-      setList(await fetchList(listId));
     });
   }
 

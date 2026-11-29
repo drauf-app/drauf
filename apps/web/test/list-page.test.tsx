@@ -789,4 +789,45 @@ describe('deleting through the editor', () => {
     await screen.findByText('Inhaber');
     expect((screen.getByLabelText('Mitglied: Resi') as HTMLInputElement).checked).toBe(true);
   });
+
+  it('reverts the optimistic member toggle when the write fails', async () => {
+    stubFetch((url, init) => {
+      const method = init?.method ?? 'GET';
+      if (url === '/api/auth/login' && method === 'POST') {
+        return fakeResponse(200, {
+          accessToken: 'at',
+          refreshToken: 'rt',
+          user: { id: 'u1', username: 'christian', displayName: 'Christian', isAdmin: false },
+        });
+      }
+      if (url === '/api/lists/l1' && method === 'GET') {
+        return fakeResponse(200, { ...LIST, members: [] });
+      }
+      if (url === '/api/lists/l1/entries' && method === 'GET') return fakeResponse(200, []);
+      if (url === '/api/categories') return fakeResponse(200, CATEGORIES);
+      if (url === '/api/stores') return fakeResponse(200, []);
+      if (url === '/api/households/me') {
+        return fakeResponse(200, {
+          id: 'h1',
+          name: 'Zuhause',
+          members: [
+            { userId: 'u1', username: 'christian', displayName: 'Christian', avatarUrl: null },
+            { userId: 'u2', username: 'resi', displayName: 'Resi', avatarUrl: null },
+          ],
+        });
+      }
+      // The PUT fails like a network error; the list GET keeps answering.
+      return undefined;
+    });
+    await loginLocal('christian', 'correct-horse-battery');
+    renderListPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Mitglieder' }));
+    await user.click(screen.getByLabelText('Mitglied: Resi'));
+
+    // The server's truth wins: the box falls back to unchecked, with an error.
+    expect(await screen.findByText('Das hat nicht geklappt. Bitte erneut versuchen.')).toBeTruthy();
+    expect((screen.getByLabelText('Mitglied: Resi') as HTMLInputElement).checked).toBe(false);
+  });
 });
