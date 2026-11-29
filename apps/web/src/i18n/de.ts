@@ -205,6 +205,23 @@ export const de = {
       openmoji: 'OpenMoji (einfarbig)',
       fluent: 'Fluent (farbig)',
     },
+    iconsUpload: 'Eigenes Icon hochladen',
+    iconsFile: 'Icon-Datei',
+    iconsKey: 'Name',
+    iconsUploadAction: 'Hochladen',
+    iconsReplaceConfirm: 'Ein Icon mit diesem Namen existiert schon – ersetzen?',
+    iconsDeleteConfirm:
+      'Dieses Icon löschen? Artikel, die es verwenden, zeigen dann kein Icon mehr.',
+    iconsDelete: 'Icon löschen',
+    iconsEmpty: 'Noch keine eigenen Icons.',
+    iconsErrors: {
+      invalid_name:
+        'Ungültiger Name – erlaubt sind Buchstaben, Zahlen, Punkt, Minus und Unterstrich.',
+      invalid_file:
+        'Die Datei ist kein gültiges Icon (einfarbige SVGs ohne Skripte, PNG oder WebP).',
+      duplicate_key: 'Der Name ist schon vergeben (mit anderer Datei-Endung).',
+      too_large: 'Die Datei ist zu groß (maximal 256 KB).',
+    },
     catalogSection: 'Artikel & Verlauf',
     catalogIntro:
       'Eigene und gelernte Artikel ansehen, korrigieren oder entfernen – sie steuern die Vorschläge beim Hinzufügen.',

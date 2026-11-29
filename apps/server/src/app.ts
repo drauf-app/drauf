@@ -13,6 +13,7 @@ import type { Config } from './config.js';
 import type { Database } from './db/index.js';
 import { createIconsService } from './icons/service.js';
 import { fetchGuarded } from './import/fetch.js';
+import { adminIconRoutes } from './routes/admin-icons.js';
 import { apiTokenRoutes } from './routes/api-tokens.js';
 import { authRoutes } from './routes/auth.js';
 import { avatarRoutes } from './routes/avatars.js';
@@ -147,7 +148,10 @@ export async function buildApp(
   });
   // Absolute paths (/api/icons + /icons/custom/*): the files must live
   // outside /api/ so the service worker caches them for offline (#71).
-  await app.register(iconRoutes(createIconsService(config.iconsDir, app.log), guards, settings));
+  const iconsService = createIconsService(config.iconsDir, app.log);
+  await app.register(iconRoutes(iconsService, guards, settings));
+  // Admin icon upload/delete (#84) — session-only, same pipeline and dir.
+  await app.register(adminIconRoutes(iconsService, guards), { prefix: '/api/admin/icons' });
   // Absolute path /avatars/:key — outside /api/ for the same offline reason.
   await app.register(avatarRoutes(database, config.avatarsDir));
   await app.register(syncRoutes(database, config, guards, hub, catalogIndex, categorize), {

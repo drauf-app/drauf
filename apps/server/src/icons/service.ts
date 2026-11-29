@@ -21,6 +21,8 @@ export interface IconRegistry {
 
 export interface IconsService {
   registry(): Promise<IconRegistry>;
+  /** Drops the scan cache, e.g. right after an admin upload (#84). */
+  invalidate(): void;
   readonly dir: string;
 }
 
@@ -121,6 +123,9 @@ export function createIconsService(
 
   return {
     dir,
+    invalidate() {
+      cachedAt = 0;
+    },
     async registry() {
       const now = Date.now();
       if (now - cachedAt < ttlMs) {
