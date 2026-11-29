@@ -1724,6 +1724,41 @@ button:disabled {
   margin: 0.25rem 0.4rem;
 }
 
+/* Centered empty state, like the iOS "Alles erledigt" view. */
+.list-empty {
+  text-align: center;
+  margin: 3.5rem 0 3rem;
+  color: var(--text-muted);
+}
+
+.list-empty .ui-icon {
+  width: 3rem;
+  height: 3rem;
+  opacity: 0.55;
+}
+
+.list-empty-title {
+  margin: 0.9rem 0 0.15rem;
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.list-empty-hint {
+  margin: 0;
+}
+
+.recent-count {
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+.recent-more {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin: 0.5rem 0 0;
+}
+
 /* List members panel (#129): share a list per household member (L2). */
 .list-members {
   display: flex;
@@ -2516,6 +2551,13 @@ button:disabled {
 
 .tile-flags .entry-flag {
   margin-left: 0;
+}
+
+/* Flags are shopping aids; once bought they only clutter the faded card
+   (and the washed-out colour was barely readable). */
+.entry.checked .entry-flag,
+.tile.checked .tile-flags {
+  display: none;
 }
 
 .chip-flag {
