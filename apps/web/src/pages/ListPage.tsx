@@ -715,7 +715,7 @@ export function ListPage() {
         <div className="menu-wrap" ref={menuRef}>
           <button
             type="button"
-            className="icon-button"
+            className="menu-trigger"
             aria-label={t.list.menu}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
