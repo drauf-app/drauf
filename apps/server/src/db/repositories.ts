@@ -672,11 +672,26 @@ export async function createEntryPortion(
     unit: string | null;
     count: number | null;
     origin: PortionOrigin;
+    /** Recipe provenance snapshot (#117); recipe-origin portions only. */
+    sourceTitle?: string | null | undefined;
+    sourceDate?: string | null | undefined;
     addedById: string | null;
   },
 ): Promise<EntryPortion> {
   const { db, t } = unwrap(database);
-  const portion: EntryPortion = { id: newId(), createdAt: new Date(), updatedAt: null, ...input };
+  const portion: EntryPortion = {
+    id: newId(),
+    entryId: input.entryId,
+    quantity: input.quantity,
+    unit: input.unit,
+    count: input.count,
+    origin: input.origin,
+    sourceTitle: input.sourceTitle ?? null,
+    sourceDate: input.sourceDate ?? null,
+    addedById: input.addedById,
+    createdAt: new Date(),
+    updatedAt: null,
+  };
   await db.insert(t.entryPortions).values(portion);
   return portion;
 }

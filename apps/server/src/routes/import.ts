@@ -65,6 +65,8 @@ const applyBody = {
       },
       additionalProperties: false,
     },
+    /** Recipe title for list-only imports (#117); plan imports carry it in plan.title. */
+    sourceTitle: { type: 'string', maxLength: 200 },
   },
   additionalProperties: false,
 } as const;
@@ -93,6 +95,8 @@ interface ApplyItem {
 interface ApplyInput {
   list?: { id: string; items: ApplyItem[] };
   plan?: { date: string; slotId?: string; title?: string; link: string; imageUrl?: string };
+  /** Recipe title for list-only imports (#117). */
+  sourceTitle?: string;
 }
 
 function requireAuthUser(reply: FastifyReply, authUser: AuthUser | undefined): AuthUser {
@@ -232,6 +236,28 @@ export function importRoutes(
           }
         }
 
+        // The plan entry first (#117): the list portions snapshot its title
+        // and date as their provenance.
+        let planEntry: PlanEntry | undefined;
+        if (planInput !== undefined && householdId !== undefined) {
+          planEntry = await createPlanEntry(database, {
+            householdId,
+            date: planInput.date,
+            slotId:
+              planInput.slotId === undefined || planInput.slotId === '' ? null : planInput.slotId,
+            text: planInput.title?.trim() || null,
+            link: planInput.link,
+            imageUrl: planInput.imageUrl ?? null,
+            cookId: null,
+          });
+          hub.publish(planTopic(householdId), { type: 'plan.entry.created', data: planEntry });
+        }
+        const fallbackTitle = request.body.sourceTitle?.trim() || null;
+        const source = {
+          title: planEntry?.text ?? fallbackTitle,
+          date: planEntry?.date ?? null,
+        };
+
         const entries: EntryView[] = [];
         if (listInput !== undefined) {
           for (const item of listInput.items) {
@@ -242,6 +268,7 @@ export function importRoutes(
               { ...item, categoryId: item.categoryId ?? null },
               'recipe',
               catalog,
+              source,
             );
             let view = await getEntryView(database, entry, catalog);
             // Optional third guessing tier, out-of-band of the import (#22);
@@ -259,21 +286,6 @@ export function importRoutes(
             });
             entries.push(view);
           }
-        }
-
-        let planEntry: PlanEntry | undefined;
-        if (planInput !== undefined && householdId !== undefined) {
-          planEntry = await createPlanEntry(database, {
-            householdId,
-            date: planInput.date,
-            slotId:
-              planInput.slotId === undefined || planInput.slotId === '' ? null : planInput.slotId,
-            text: planInput.title?.trim() || null,
-            link: planInput.link,
-            imageUrl: planInput.imageUrl ?? null,
-            cookId: null,
-          });
-          hub.publish(planTopic(householdId), { type: 'plan.entry.created', data: planEntry });
         }
 
         return reply.code(201).send({ entries, ...(planEntry === undefined ? {} : { planEntry }) });

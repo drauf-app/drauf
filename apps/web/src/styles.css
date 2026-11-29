@@ -2102,6 +2102,28 @@ button:disabled {
   color: var(--text-muted);
 }
 
+/* "500 g — Lasagne · Mi., 03.12." — recipe provenance per portion (#117);
+   reads as one quiet history area together with the purchase line. */
+.entry-edit-sources {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* "Mi." on the row: when a recipe needs the item (#117). */
+.entry-needed {
+  margin-left: 0.4rem;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 0.4rem;
+  white-space: nowrap;
+}
+
 .entry-edit-actions .danger {
   margin-left: auto;
   color: var(--error);

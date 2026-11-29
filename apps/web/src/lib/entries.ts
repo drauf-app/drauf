@@ -64,6 +64,18 @@ export function groupEntries(
   return [...groups, ...trailing];
 }
 
+/** The soonest needed-by date among an entry's recipe portions (#117). */
+export function neededByDate(entry: EntryView): string | undefined {
+  let soonest: string | undefined;
+  for (const portion of entry.portions) {
+    const date = portion.sourceDate;
+    if (date != null && (soonest === undefined || date < soonest)) {
+      soonest = date;
+    }
+  }
+  return soonest;
+}
+
 /** Checked entries, most recently checked first ("Zuletzt gekauft"). */
 export function recentEntries(entries: EntryView[]): EntryView[] {
   return entries

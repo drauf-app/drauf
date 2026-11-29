@@ -27,11 +27,28 @@ import {
   applyListEvent,
   formatQuantities,
   groupEntries,
+  neededByDate,
   recentEntries,
   upsertEntry,
 } from '../lib/entries';
 import { enqueueOp, flushQueue, newLocalEntryId, newOpId, pendingOps } from '../lib/offline';
 import { type SyncEvent, useSync } from '../lib/sync';
+
+const NEEDED_WEEKDAY = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
+const NEEDED_DATE = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit' });
+
+/**
+ * "Mi." within a week around today, "03.12." beyond that (#117): the chip
+ * says when a recipe needs the item — including a stale past date, which is
+ * information, not an alarm.
+ */
+function neededByLabel(date: string): string {
+  const target = new Date(`${date}T00:00:00`);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diffDays = Math.round((target.getTime() - today.getTime()) / 86_400_000);
+  return Math.abs(diffDays) <= 6 ? NEEDED_WEEKDAY.format(target) : NEEDED_DATE.format(target);
+}
 
 /** Thrown Response/ApiError = the server answered; anything else = offline. */
 function isOfflineError(err: unknown): boolean {
@@ -108,6 +125,7 @@ function EntryRow({ entry, onToggle, onDelete, onEdit }: EntryRowProps) {
   const t = useT();
   const checked = entry.checkedAt !== null;
   const quantities = formatQuantities(entry.quantities);
+  const neededBy = checked ? undefined : neededByDate(entry);
   return (
     <li className={checked ? 'entry checked' : 'entry'}>
       <button
@@ -128,6 +146,9 @@ function EntryRow({ entry, onToggle, onDelete, onEdit }: EntryRowProps) {
                 {flag}
               </span>
             ))}
+            {neededBy !== undefined && (
+              <span className="entry-needed">{neededByLabel(neededBy)}</span>
+            )}
           </span>
           {entry.note !== null && <span className="entry-note">{entry.note}</span>}
           {entry.categorizing === true && entry.categoryId === null && (
@@ -153,7 +174,14 @@ function EntryTile({ entry, onToggle, onDelete, onEdit }: EntryRowProps) {
   const t = useT();
   const checked = entry.checkedAt !== null;
   const quantities = formatQuantities(entry.quantities);
-  const meta = [quantities, entry.variant ?? ''].filter((part) => part !== '').join(' · ');
+  const neededBy = checked ? undefined : neededByDate(entry);
+  const meta = [
+    quantities,
+    entry.variant ?? '',
+    neededBy === undefined ? '' : neededByLabel(neededBy),
+  ]
+    .filter((part) => part !== '')
+    .join(' · ');
   return (
     <li className={checked ? 'tile checked' : 'tile'}>
       <button

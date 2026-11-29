@@ -266,9 +266,57 @@ describe('recipe import', () => {
       headers: as(christian),
     });
     const tomatoes = (
-      entries.json() as Array<{ name: string; portions: Array<{ origin: string }> }>
+      entries.json() as Array<{
+        name: string;
+        portions: Array<{ origin: string; sourceTitle: string | null; sourceDate: string | null }>;
+      }>
     ).find((e) => e.name === 'Tomaten');
     expect(tomatoes?.portions.every((p) => p.origin === 'recipe')).toBe(true);
+    // Provenance snapshot (#117): the plan entry's title and date.
+    expect(tomatoes?.portions[0]).toMatchObject({
+      sourceTitle: 'Tomatensuppe',
+      sourceDate: '2026-11-16',
+    });
+  });
+
+  it('snapshots the recipe title for list-only imports; manual adds stay blank (#117)', async () => {
+    const response = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/import/apply',
+      headers: as(christian),
+      payload: {
+        list: { id: listId, items: [{ name: 'Linsen', quantity: 250, unit: 'g' }] },
+        sourceTitle: 'Linsencurry',
+      },
+    });
+    expect(response.statusCode).toBe(201);
+
+    const manual = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/lists/${listId}/entries`,
+      headers: as(christian),
+      payload: { name: 'Küchenrolle' },
+    });
+    expect(manual.statusCode).toBe(201);
+
+    const entries = (await (
+      await ctx.app.inject({
+        method: 'GET',
+        url: `/api/lists/${listId}/entries`,
+        headers: as(christian),
+      })
+    ).json()) as Array<{
+      name: string;
+      portions: Array<{ sourceTitle: string | null; sourceDate: string | null }>;
+    }>;
+    expect(entries.find((e) => e.name === 'Linsen')?.portions[0]).toMatchObject({
+      sourceTitle: 'Linsencurry',
+      sourceDate: null,
+    });
+    expect(entries.find((e) => e.name === 'Küchenrolle')?.portions[0]).toMatchObject({
+      sourceTitle: null,
+      sourceDate: null,
+    });
   });
 
   it('validates everything before writing anything', async () => {

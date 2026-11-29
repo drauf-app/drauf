@@ -176,6 +176,13 @@
       "when": 1795941849475,
       "tag": "0024_rare_leopardon",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795951633092,
+      "tag": "0025_loving_black_crow",
+      "breakpoints": true
     }
   ]
 }

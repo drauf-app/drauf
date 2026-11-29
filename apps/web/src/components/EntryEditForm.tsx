@@ -1,10 +1,39 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { fetchItemStats, type ItemPurchaseStats, type PatchEntryInput } from '../api/lists';
-import type { Category, EntryView } from '../api/types';
+import type { Category, EntryPortion, EntryView } from '../api/types';
 import { type Messages, useT } from '../i18n';
+import { formatQuantities } from '../lib/entries';
 import { IconPicker } from './IconPicker';
 
 const DAY_MS = 86_400_000;
+const SOURCE_DATE = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'short',
+  day: '2-digit',
+  month: '2-digit',
+});
+
+/** "500 g — Lasagne · Mi., 03.12." — one recipe portion's provenance (#117). */
+function sourceLine(t: Messages, portion: EntryPortion): string {
+  const amount =
+    portion.quantity !== null
+      ? formatQuantities([
+          {
+            unit: portion.unit,
+            quantity: portion.quantity,
+            ...(portion.count !== null ? { count: portion.count } : {}),
+          },
+        ])
+      : portion.count !== null
+        ? `${portion.count} ×`
+        : '';
+  const title = portion.sourceTitle ?? t.list.edit.fromRecipe;
+  const date =
+    portion.sourceDate === null
+      ? ''
+      : SOURCE_DATE.format(new Date(`${portion.sourceDate}T00:00:00`));
+  const head = amount === '' ? title : `${amount} — ${title}`;
+  return date === '' ? head : `${head} · ${date}`;
+}
 
 /** "3× gekauft · zuletzt vor 5 Tagen" — the entry's purchase history (#87). */
 function purchaseLine(t: Messages, stats: ItemPurchaseStats): string {
@@ -122,9 +151,21 @@ export function EntryEditForm({
     onSave(fields);
   }
 
+  const recipePortions = entry.portions.filter(
+    (portion) =>
+      portion.origin === 'recipe' && (portion.sourceTitle !== null || portion.sourceDate !== null),
+  );
+
   return (
     <form className="entry-edit" onSubmit={onSubmit}>
       {stats !== undefined && <p className="entry-edit-stats">{purchaseLine(t, stats)}</p>}
+      {recipePortions.length > 0 && (
+        <ul className="entry-edit-sources">
+          {recipePortions.map((portion) => (
+            <li key={portion.id}>{sourceLine(t, portion)}</li>
+          ))}
+        </ul>
+      )}
       <label className="entry-edit-wide">
         {t.list.edit.name}
         <input

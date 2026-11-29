@@ -130,6 +130,9 @@ export function ImportPage() {
     }
     const request: ApplyInput = {
       ...(wantList ? { list: { id: listId, items } } : {}),
+      // Provenance for the created portions (#117); with a plan target the
+      // server prefers the plan entry's title and date.
+      ...(preview.title === null ? {} : { sourceTitle: preview.title }),
       ...(wantPlan
         ? {
             plan: {

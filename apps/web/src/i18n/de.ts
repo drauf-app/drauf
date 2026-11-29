@@ -118,6 +118,7 @@ export const de = {
       icon: 'Icon',
       iconAuto: 'Automatisch',
       iconPick: 'Icon wählen',
+      fromRecipe: 'Aus Rezept',
       neverBought: 'Noch nie gekauft',
       boughtTimes: '× gekauft',
       boughtToday: 'zuletzt heute',

@@ -31,6 +31,8 @@ export interface ApplyItem {
 export interface ApplyInput {
   list?: { id: string; items: ApplyItem[] };
   plan?: { date: string; slotId?: string; title?: string; link: string; imageUrl?: string };
+  /** Recipe title for list-only imports — portion provenance (#117). */
+  sourceTitle?: string;
 }
 
 export interface ApplyResult {

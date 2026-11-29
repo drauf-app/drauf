@@ -146,6 +146,8 @@ export async function addItemToList(
   input: AddItemInput,
   origin: PortionOrigin = 'manual',
   catalog?: CatalogIndex,
+  /** Recipe provenance snapshot for the created portion (#117). */
+  source?: { title: string | null; date: string | null },
 ): Promise<AddItemResult> {
   const nameNormalized = normalizeItemName(input.name);
   const variant = normalizeOptional(input.variant);
@@ -189,6 +191,8 @@ export async function addItemToList(
     unit: normalizeOptional(input.unit),
     count: input.count ?? null,
     origin,
+    sourceTitle: source?.title ?? null,
+    sourceDate: source?.date ?? null,
     addedById: userId,
   });
 
