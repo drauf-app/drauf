@@ -58,6 +58,19 @@ export async function deleteList(listId: string): Promise<void> {
   await apiFetch(`/api/lists/${encodeURIComponent(listId)}`, { method: 'DELETE' });
 }
 
+/** Owner-only: shares the list with a household member (L2, #129). */
+export async function addListMember(listId: string, userId: string): Promise<void> {
+  await apiFetch(`/api/lists/${encodeURIComponent(listId)}/members/${encodeURIComponent(userId)}`, {
+    method: 'PUT',
+  });
+}
+
+export async function removeListMember(listId: string, userId: string): Promise<void> {
+  await apiFetch(`/api/lists/${encodeURIComponent(listId)}/members/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+  });
+}
+
 export function fetchEntries(listId: string): Promise<EntryView[]> {
   return apiJson<EntryView[]>(`/api/lists/${encodeURIComponent(listId)}/entries`);
 }

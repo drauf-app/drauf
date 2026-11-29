@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Category, EntryView, ListDetail, Suggestion } from '../src/api/types';
+import { loginLocal, resetAuthForTests } from '../src/auth/store';
 import { pendingOps } from '../src/lib/offline';
 import { ListPage } from '../src/pages/ListPage';
 import { fakeResponse, type RecordedRequest, stubFetch } from './fake-fetch';
@@ -676,6 +677,10 @@ describe('flags and the details editor', () => {
 });
 
 describe('deleting through the editor', () => {
+  afterEach(() => {
+    resetAuthForTests();
+  });
+
   it('removes the entry via the edit form', async () => {
     const deleted: string[] = [];
     stubFetch((url, init) => {
@@ -707,5 +712,81 @@ describe('deleting through the editor', () => {
     expect(deleted).toHaveLength(1);
     expect(screen.queryByText('Milch')).toBeNull();
     expect(screen.queryByLabelText('Name')).toBeNull();
+  });
+
+  it('shares and unshares the list per household member as the owner (#129)', async () => {
+    let listState: ListDetail = {
+      ...LIST,
+      members: [
+        {
+          id: 'u1',
+          username: 'christian',
+          displayName: 'Christian',
+          isAdmin: false,
+          createdAt: '',
+          avatarUrl: null,
+          hasPassword: true,
+        },
+      ],
+    };
+    const memberCalls: Array<{ method: string; url: string }> = [];
+    stubFetch((url, init) => {
+      const method = init?.method ?? 'GET';
+      if (url === '/api/auth/login' && method === 'POST') {
+        return fakeResponse(200, {
+          accessToken: 'at',
+          refreshToken: 'rt',
+          user: { id: 'u1', username: 'christian', displayName: 'Christian', isAdmin: false },
+        });
+      }
+      if (url === '/api/lists/l1' && method === 'GET') return fakeResponse(200, listState);
+      if (url === '/api/lists/l1/entries' && method === 'GET') return fakeResponse(200, []);
+      if (url === '/api/categories') return fakeResponse(200, CATEGORIES);
+      if (url === '/api/stores') return fakeResponse(200, []);
+      if (url === '/api/households/me') {
+        return fakeResponse(200, {
+          id: 'h1',
+          name: 'Zuhause',
+          members: [
+            { userId: 'u1', username: 'christian', displayName: 'Christian', avatarUrl: null },
+            { userId: 'u2', username: 'resi', displayName: 'Resi', avatarUrl: null },
+          ],
+        });
+      }
+      if (url === '/api/lists/l1/members/u2' && method === 'PUT') {
+        memberCalls.push({ method, url });
+        listState = {
+          ...listState,
+          members: [
+            ...listState.members,
+            {
+              id: 'u2',
+              username: 'resi',
+              displayName: 'Resi',
+              isAdmin: false,
+              createdAt: '',
+              avatarUrl: null,
+              hasPassword: false,
+            },
+          ],
+        };
+        return fakeResponse(204, undefined);
+      }
+      return undefined;
+    });
+    await loginLocal('christian', 'correct-horse-battery');
+    renderListPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Mitglieder' }));
+    const resi = screen.getByLabelText('Mitglied: Resi') as HTMLInputElement;
+    expect(resi.checked).toBe(false);
+    // The owner's own row stays fixed.
+    expect((screen.getByLabelText('Mitglied: Christian') as HTMLInputElement).disabled).toBe(true);
+
+    await user.click(resi);
+    expect(memberCalls).toEqual([{ method: 'PUT', url: '/api/lists/l1/members/u2' }]);
+    await screen.findByText('Inhaber');
+    expect((screen.getByLabelText('Mitglied: Resi') as HTMLInputElement).checked).toBe(true);
   });
 });
