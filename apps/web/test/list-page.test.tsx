@@ -395,7 +395,7 @@ describe('ListPage', () => {
     await screen.findByText('Milch');
     await user.click(screen.getByRole('button', { name: 'Abhaken' }));
 
-    expect(await screen.findByText('Zuletzt gekauft')).toBeDefined();
+    expect(await screen.findByText(/Zuletzt gekauft/)).toBeDefined();
     expect(screen.queryByText('Obst & Gemüse')).toBeNull();
   });
 });
@@ -574,7 +574,7 @@ describe('tile view', () => {
     expect(icon.style.getPropertyValue('--openmoji-url')).toBe('url(/openmoji/1F95B.svg)');
 
     await user.click(screen.getByRole('button', { name: 'Abhaken: Milch' }));
-    expect(await screen.findByText('Zuletzt gekauft')).toBeDefined();
+    expect(await screen.findByText(/Zuletzt gekauft/)).toBeDefined();
   });
 
   it('starts in tile view when previously chosen', async () => {
@@ -777,6 +777,37 @@ describe('deleting through the editor', () => {
     expect(memberCalls).toEqual([{ method: 'PUT', url: '/api/lists/l1/members/u2' }]);
     await screen.findByText('Inhaber');
     expect((screen.getByLabelText('Mitglied: Resi') as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('caps "Zuletzt gekauft", shows all-done, hides flags on bought items', async () => {
+    const checked = Array.from({ length: 25 }, (_, index) =>
+      entryView({
+        id: `done-${index}`,
+        name: `Artikel ${index}`,
+        nameNormalized: `artikel ${index}`,
+        flags: index === 24 ? 'Angebot' : null,
+        checkedAt: `2026-11-29T10:00:${String(index).padStart(2, '0')}Z`,
+        checkedById: 'u1',
+      }),
+    );
+    stubListApi({ entries: checked });
+    const { container } = renderListPage();
+    const user = userEvent.setup();
+
+    // All items bought: the centered all-done state, not "list is empty".
+    expect(await screen.findByText('Alles erledigt')).toBeTruthy();
+    expect(screen.queryByText(/Diese Liste ist leer/)).toBeNull();
+
+    // The summary counts all 25, the section renders only the newest 20.
+    await user.click(screen.getByText(/Zuletzt gekauft/));
+    expect(screen.getByText('(25)')).toBeTruthy();
+    expect(container.querySelectorAll('.recent .entry')).toHaveLength(20);
+    expect(screen.getByText(/Nur die letzten 20/)).toBeTruthy();
+
+    // Flags disappear on bought items (CSS hides them; the class is the hook).
+    const flagged = screen.getByText('Artikel 24').closest('.entry');
+    expect(flagged?.className).toContain('checked');
+    expect(flagged?.querySelector('.entry-flag')).not.toBeNull();
   });
 
   it('reverts the optimistic member toggle when the write fails', async () => {

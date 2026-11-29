@@ -71,6 +71,16 @@ export function ArchiveIcon() {
   );
 }
 
+export function CartIcon() {
+  return (
+    <Icon>
+      <circle cx="9.5" cy="20" r="1.4" />
+      <circle cx="17.5" cy="20" r="1.4" />
+      <path d="M3 4h2.2l2.3 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20.5 8H6" />
+    </Icon>
+  );
+}
+
 export function TrashIcon() {
   return (
     <Icon>

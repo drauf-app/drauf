@@ -33,6 +33,7 @@ import { IconPicker } from '../components/IconPicker';
 import { ItemIcon } from '../components/ItemIcon';
 import {
   ArchiveIcon,
+  CartIcon,
   EditIcon,
   MembersIcon,
   MoreIcon,
@@ -51,6 +52,9 @@ import {
 } from '../lib/entries';
 import { enqueueOp, flushQueue, newLocalEntryId, newOpId, pendingOps } from '../lib/offline';
 import { type SyncEvent, useSync } from '../lib/sync';
+
+/** Keep in sync with the i18n list.recentMore wording. */
+const RECENT_LIMIT = 20;
 
 const NEEDED_WEEKDAY = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
 const NEEDED_DATE = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit' });
@@ -815,7 +819,17 @@ export function ListPage() {
 
       {actionFailed && <p className="error">{t.common.error}</p>}
 
-      {groups.length === 0 && <p className="placeholder">{t.list.empty}</p>}
+      {groups.length === 0 && (
+        <div className="list-empty">
+          <CartIcon />
+          <p className="list-empty-title">
+            {entries.length === 0 ? t.list.emptyTitle : t.list.allDoneTitle}
+          </p>
+          <p className="list-empty-hint">
+            {entries.length === 0 ? t.list.emptyHint : t.list.allDoneHint}
+          </p>
+        </div>
+      )}
       {carriedGroups.map((group) => (
         <div key={group.category?.id ?? 'uncategorized'} className="category-group">
           <h2>
@@ -852,8 +866,11 @@ export function ListPage() {
 
       {recent.length > 0 && (
         <details className="recent">
-          <summary>{t.list.recent}</summary>
-          <ul className={entriesClass}>{recent.map(renderEntry)}</ul>
+          <summary>
+            {t.list.recent} <span className="recent-count">({recent.length})</span>
+          </summary>
+          <ul className={entriesClass}>{recent.slice(0, RECENT_LIMIT).map(renderEntry)}</ul>
+          {recent.length > RECENT_LIMIT && <p className="recent-more">{t.list.recentMore}</p>}
         </details>
       )}
 

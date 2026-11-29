@@ -103,7 +103,12 @@ export const de = {
   },
   list: {
     empty: 'Diese Liste ist leer. Tipp unten ein, was du brauchst!',
+    emptyTitle: 'Diese Liste ist leer',
+    emptyHint: 'Tipp unten ein, was du brauchst!',
+    allDoneTitle: 'Alles erledigt',
+    allDoneHint: 'Auf dieser Liste ist nichts offen.',
     recent: 'Zuletzt gekauft',
+    recentMore: 'Nur die letzten 20 – alles Weitere zählt die Statistik.',
     uncategorized: 'Ohne Kategorie',
     setCategory: 'Kategorie wählen',
     editEntry: 'Bearbeiten',
