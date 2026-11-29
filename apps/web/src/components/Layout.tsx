@@ -27,6 +27,7 @@ export function Layout() {
           <NavLink to="/plan">{t.nav.plan}</NavLink>
           <NavLink to="/stores">{t.nav.stores}</NavLink>
           <NavLink to="/import">{t.nav.import}</NavLink>
+          <NavLink to="/stats">{t.nav.stats}</NavLink>
           {auth.user?.isAdmin === true && <NavLink to="/settings">{t.nav.settings}</NavLink>}
         </nav>
         <div className="user-menu">
