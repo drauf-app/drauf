@@ -142,6 +142,38 @@ describe('meal plan routes', () => {
       expect((week.json() as PlanEntry[]).map((e) => e.slotId)).toEqual([lunch.id, dinner.id]);
     });
 
+    it('embeds the cook by name on reads, also for plan:read tokens (#105)', async () => {
+      await addEntry({ date: '2026-11-16', text: 'Pasta', cookId: kathrin.id });
+      await addEntry({ date: '2026-11-16', text: 'Brotzeit' });
+
+      const minted = await ctx.app.inject({
+        method: 'POST',
+        url: '/api/auth/tokens',
+        headers: as(christian),
+        payload: { name: 'HA', scopes: ['plan:read'] },
+      });
+      expect(minted.statusCode).toBe(201);
+      const { token } = minted.json() as { token: string };
+
+      const entries = (await (
+        await ctx.app.inject({
+          method: 'GET',
+          url: '/api/plan/entries?from=2026-11-16&to=2026-11-16',
+          headers: { authorization: `Bearer ${token}` },
+        })
+      ).json()) as Array<{
+        cookId: string | null;
+        cook: { id: string; displayName: string; avatarUrl: string | null } | null;
+      }>;
+      expect(entries).toHaveLength(2);
+      // cookId stays (additive), the name arrives embedded.
+      expect(entries[0]).toMatchObject({
+        cookId: kathrin.id,
+        cook: { id: kathrin.id, displayName: 'kathrin', avatarUrl: null },
+      });
+      expect(entries[1]?.cook).toBeNull();
+    });
+
     it('rejects entries with neither text nor link, bad links and bad dates', async () => {
       for (const [payload, error] of [
         [{ date: '2026-11-16', slotId: lunch.id }, 'text_or_link_required'],
