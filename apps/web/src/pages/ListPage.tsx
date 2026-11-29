@@ -1,5 +1,5 @@
 import { normalizeItemName, splitVariants } from '@drauf/shared';
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   type AddEntryInput,
@@ -31,6 +31,14 @@ import { ColorSwatches } from '../components/ColorSwatches';
 import { EntryEditForm } from '../components/EntryEditForm';
 import { IconPicker } from '../components/IconPicker';
 import { ItemIcon } from '../components/ItemIcon';
+import {
+  ArchiveIcon,
+  EditIcon,
+  MembersIcon,
+  MoreIcon,
+  PrintIcon,
+  TrashIcon,
+} from '../components/icons';
 import { QuickAdd } from '../components/QuickAdd';
 import { useT } from '../i18n';
 import {
@@ -262,6 +270,30 @@ export function ListPage() {
   const [actionFailed, setActionFailed] = useState(false);
   const [householdMembers, setHouseholdMembers] = useState<HouseholdMember[]>([]);
   const [showMembers, setShowMembers] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+    function onPointerDown(event: PointerEvent): void {
+      if (menuRef.current !== null && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
   const [editing, setEditing] = useState<{ name: string; icon: string; color: string }>();
   const [editingId, setEditingId] = useState<string>();
   const [listView, setListView] = useState<'rows' | 'tiles'>(loadListView);
@@ -680,32 +712,78 @@ export function ListPage() {
             ▦
           </button>
         </div>
-        <div className="list-actions">
+        <div className="menu-wrap" ref={menuRef}>
           <button
             type="button"
-            onClick={() =>
-              setEditing({ name: list.name, icon: list.icon ?? '', color: list.color ?? '' })
-            }
+            className="icon-button"
+            aria-label={t.list.menu}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((previous) => !previous)}
           >
-            {t.list.rename}
+            <MoreIcon />
           </button>
-          <button type="button" onClick={handleArchive}>
-            {list.archived ? t.list.unarchive : t.list.archive}
-          </button>
-          <button
-            type="button"
-            aria-expanded={showMembers}
-            onClick={() => setShowMembers((previous) => !previous)}
-          >
-            {t.list.members}
-          </button>
-          <Link className="plan-print-link" to={`/lists/${listId}/print`}>
-            🖨 {t.list.print.action}
-          </Link>
-          {auth.user?.id === list.ownerId && (
-            <button type="button" className="danger" onClick={handleDeleteList}>
-              {t.list.delete}
-            </button>
+          {menuOpen && (
+            <div className="menu" role="menu" aria-label={t.list.menu}>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setEditing({ name: list.name, icon: list.icon ?? '', color: list.color ?? '' });
+                }}
+              >
+                <EditIcon />
+                {t.list.rename}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setShowMembers((previous) => !previous);
+                }}
+              >
+                <MembersIcon />
+                {t.list.members}
+              </button>
+              <Link
+                role="menuitem"
+                to={`/lists/${listId}/print`}
+                onClick={() => setMenuOpen(false)}
+              >
+                <PrintIcon />
+                {t.list.print.action}
+              </Link>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  handleArchive();
+                }}
+              >
+                <ArchiveIcon />
+                {list.archived ? t.list.unarchive : t.list.archive}
+              </button>
+              {auth.user?.id === list.ownerId && (
+                <>
+                  <hr className="menu-separator" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="danger"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      handleDeleteList();
+                    }}
+                  >
+                    <TrashIcon />
+                    {t.list.delete}
+                  </button>
+                </>
+              )}
+            </div>
           )}
         </div>
       </header>
