@@ -1630,6 +1630,40 @@ button:disabled {
   }
 }
 
+/* Admin icon upload (#84): one row, plus the current instance icons. */
+.icon-upload {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.icon-upload input[type="text"] {
+  width: 11rem;
+}
+
+.admin-icons {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+}
+
+.admin-icons li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.admin-icons code {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
 /* Small mono UI icons (inline SVG, currentColor). */
 .ui-icon {
   width: 1.1em;

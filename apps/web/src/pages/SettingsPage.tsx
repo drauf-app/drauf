@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { deleteIcon, uploadIcon } from '../api/admin-icons';
 import { fetchSettings, type InstanceSetting, updateSetting } from '../api/settings';
 import { fetchVersion, releasesUrl, type ServerVersion } from '../api/version';
-import { apiJson } from '../auth/store';
+import { ApiError, apiJson } from '../auth/store';
+import { ItemIcon } from '../components/ItemIcon';
 import { useT } from '../i18n';
-import { refreshIconRegistry } from '../lib/icon-registry';
+import { refreshIconRegistry, useIconRegistry } from '../lib/icon-registry';
 
 const PROVIDER_PREFIX = 'import.provider.';
 
@@ -20,8 +22,13 @@ function providerLabel(setting: InstanceSetting): string {
  */
 export function SettingsPage() {
   const t = useT();
+  const registry = useIconRegistry();
   const [settings, setSettings] = useState<InstanceSetting[]>();
   const [error, setError] = useState(false);
+  const [iconFile, setIconFile] = useState<File>();
+  const [iconKey, setIconKey] = useState('');
+  const [iconBusy, setIconBusy] = useState(false);
+  const [iconError, setIconError] = useState<string>();
   const [version, setVersion] = useState<ServerVersion>();
   const [update, setUpdate] = useState<UpdateState>();
   const [checking, setChecking] = useState(false);
@@ -61,6 +68,61 @@ export function SettingsPage() {
         }
       })
       .catch(() => setError(true));
+  }
+
+  function iconErrorMessage(err: unknown): string {
+    if (err instanceof ApiError) {
+      if (err.status === 413) {
+        return t.settings.iconsErrors.too_large;
+      }
+      const known = t.settings.iconsErrors[err.code as keyof typeof t.settings.iconsErrors];
+      if (known !== undefined) {
+        return known;
+      }
+    }
+    return t.common.error;
+  }
+
+  async function onIconUpload(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (iconFile === undefined || iconKey.trim() === '') {
+      return;
+    }
+    const ext = (iconFile.name.split('.').pop() ?? '').toLowerCase();
+    const key = iconKey.trim();
+    // The filename is the icon key: replacing changes what every assigned
+    // item shows, so ask first (#84).
+    if (
+      registry.icons.some((icon) => icon.id === `custom:${key}`) &&
+      !window.confirm(t.settings.iconsReplaceConfirm)
+    ) {
+      return;
+    }
+    setIconError(undefined);
+    setIconBusy(true);
+    try {
+      await uploadIcon(`${key}.${ext}`, iconFile);
+      await refreshIconRegistry();
+      setIconFile(undefined);
+      setIconKey('');
+      form.reset();
+    } catch (err) {
+      setIconError(iconErrorMessage(err));
+    } finally {
+      setIconBusy(false);
+    }
+  }
+
+  function onIconDelete(iconUrl: string): void {
+    if (!window.confirm(t.settings.iconsDeleteConfirm)) {
+      return;
+    }
+    const filename = iconUrl.split('/').pop() ?? '';
+    setIconError(undefined);
+    deleteIcon(filename)
+      .then(() => refreshIconRegistry())
+      .catch((err) => setIconError(iconErrorMessage(err)));
   }
 
   if (settings === undefined) {
@@ -164,6 +226,61 @@ export function SettingsPage() {
                 ))}
               </select>
             </label>
+
+            <form className="icon-upload" onSubmit={(event) => void onIconUpload(event)}>
+              <span className="setting-label">{t.settings.iconsUpload}</span>
+              <input
+                type="file"
+                accept=".svg,.png,.webp"
+                aria-label={t.settings.iconsFile}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  setIconFile(file);
+                  if (file !== undefined && iconKey === '') {
+                    setIconKey(
+                      file.name
+                        .replace(/\.(svg|png|webp)$/i, '')
+                        .replaceAll(/[^A-Za-z0-9._-]/g, '-')
+                        .replace(/^[^A-Za-z0-9]+/, ''),
+                    );
+                  }
+                }}
+              />
+              <input
+                type="text"
+                value={iconKey}
+                maxLength={48}
+                placeholder={t.settings.iconsKey}
+                aria-label={t.settings.iconsKey}
+                pattern="[A-Za-z0-9][A-Za-z0-9._-]*"
+                onChange={(event) => setIconKey(event.target.value)}
+              />
+              <button type="submit" className="primary" disabled={iconBusy}>
+                {t.settings.iconsUploadAction}
+              </button>
+            </form>
+            {iconError !== undefined && <p className="error">{iconError}</p>}
+
+            {registry.icons.length === 0 ? (
+              <p className="placeholder">{t.settings.iconsEmpty}</p>
+            ) : (
+              <ul className="admin-icons">
+                {registry.icons.map((icon) => (
+                  <li key={icon.id}>
+                    <ItemIcon icon={icon.id} />
+                    <code>{icon.id}</code>
+                    <button
+                      type="button"
+                      className="icon-button danger"
+                      aria-label={`${t.settings.iconsDelete}: ${icon.id}`}
+                      onClick={() => onIconDelete(icon.url)}
+                    >
+                      ✕
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </>
       )}
