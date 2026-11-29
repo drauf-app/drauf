@@ -36,7 +36,8 @@ export interface List {
 }
 
 export interface ListDetail extends List {
-  members: PublicUser[];
+  /** What the server actually sends: member references, not full users. */
+  members: HouseholdMember[];
 }
 
 export interface Category {

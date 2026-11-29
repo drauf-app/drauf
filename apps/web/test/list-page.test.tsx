@@ -715,19 +715,11 @@ describe('deleting through the editor', () => {
   });
 
   it('shares and unshares the list per household member as the owner (#129)', async () => {
+    // The exact shape the server sends (ListMemberUser): userId, not id —
+    // the 0.1.21/22 checkbox bug came from a fixture matching the wrong type.
     let listState: ListDetail = {
       ...LIST,
-      members: [
-        {
-          id: 'u1',
-          username: 'christian',
-          displayName: 'Christian',
-          isAdmin: false,
-          createdAt: '',
-          avatarUrl: null,
-          hasPassword: true,
-        },
-      ],
+      members: [{ userId: 'u1', username: 'christian', displayName: 'Christian', avatarUrl: null }],
     };
     const memberCalls: Array<{ method: string; url: string }> = [];
     stubFetch((url, init) => {
@@ -759,15 +751,7 @@ describe('deleting through the editor', () => {
           ...listState,
           members: [
             ...listState.members,
-            {
-              id: 'u2',
-              username: 'resi',
-              displayName: 'Resi',
-              isAdmin: false,
-              createdAt: '',
-              avatarUrl: null,
-              hasPassword: false,
-            },
+            { userId: 'u2', username: 'resi', displayName: 'Resi', avatarUrl: null },
           ],
         };
         return fakeResponse(204, undefined);
@@ -781,8 +765,11 @@ describe('deleting through the editor', () => {
     await user.click(await screen.findByRole('button', { name: 'Mitglieder' }));
     const resi = screen.getByLabelText('Mitglied: Resi') as HTMLInputElement;
     expect(resi.checked).toBe(false);
+    // An existing member shows checked — the assertion the 0.1.21 bug needed.
+    const christianBox = screen.getByLabelText('Mitglied: Christian') as HTMLInputElement;
+    expect(christianBox.checked).toBe(true);
     // The owner's own row stays fixed.
-    expect((screen.getByLabelText('Mitglied: Christian') as HTMLInputElement).disabled).toBe(true);
+    expect(christianBox.disabled).toBe(true);
 
     await user.click(resi);
     expect(memberCalls).toEqual([{ method: 'PUT', url: '/api/lists/l1/members/u2' }]);

@@ -518,17 +518,14 @@ export function ListPage() {
         : {
             ...previous,
             members: isMember
-              ? previous.members.filter((user) => user.id !== userId)
+              ? previous.members.filter((user) => user.userId !== userId)
               : [
                   ...previous.members,
                   {
-                    id: userId,
+                    userId,
                     username: source?.username ?? '',
                     displayName: source?.displayName ?? '',
-                    isAdmin: false,
-                    createdAt: '',
                     avatarUrl: source?.avatarUrl ?? null,
-                    hasPassword: false,
                   },
                 ],
           },
@@ -716,7 +713,7 @@ export function ListPage() {
       {showMembers && (
         <section className="list-members">
           {householdMembers.map((member) => {
-            const isMember = list.members.some((user) => user.id === member.userId);
+            const isMember = list.members.some((user) => user.userId === member.userId);
             const isOwner = member.userId === list.ownerId;
             // The API enforces owner-only too; others see the panel read-only.
             const canEdit = auth.user?.id === list.ownerId && !isOwner;
