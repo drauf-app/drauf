@@ -289,6 +289,34 @@ export const catalogUsage = sqliteTable(
   (t) => [primaryKey({ columns: [t.householdId, t.nameNormalized] })],
 );
 
+/**
+ * One purchase: written when an entry is checked off, removed again by the
+ * undo (#87). entryId has no FK on purpose — the event must survive the
+ * entry's later deletion; the list reference is kept but nulled when the
+ * list goes.
+ */
+export const purchaseEvents = sqliteTable(
+  'purchase_events',
+  {
+    id: text('id').primaryKey(),
+    householdId: text('household_id')
+      .notNull()
+      .references(() => households.id, { onDelete: 'cascade' }),
+    listId: text('list_id').references(() => lists.id, { onDelete: 'set null' }),
+    entryId: text('entry_id').notNull(),
+    nameNormalized: text('name_normalized').notNull(),
+    name: text('name').notNull(),
+    /** JSON snapshot of the merged quantity groups at check-off. */
+    quantities: text('quantities'),
+    checkedById: text('checked_by_id').references(() => users.id, { onDelete: 'set null' }),
+    boughtAt: integer('bought_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [
+    index('purchase_events_household_name_idx').on(t.householdId, t.nameNormalized),
+    index('purchase_events_household_time_idx').on(t.householdId, t.boughtAt),
+  ],
+);
+
 /** One row per distinct item on a list; quantities live in entryPortions. */
 export const listEntries = sqliteTable(
   'list_entries',

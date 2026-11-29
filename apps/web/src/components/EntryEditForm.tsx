@@ -1,8 +1,25 @@
-import { type FormEvent, useState } from 'react';
-import type { PatchEntryInput } from '../api/lists';
+import { type FormEvent, useEffect, useState } from 'react';
+import { fetchItemStats, type ItemPurchaseStats, type PatchEntryInput } from '../api/lists';
 import type { Category, EntryView } from '../api/types';
-import { useT } from '../i18n';
+import { type Messages, useT } from '../i18n';
 import { IconPicker } from './IconPicker';
+
+const DAY_MS = 86_400_000;
+
+/** "3× gekauft · zuletzt vor 5 Tagen" — the entry's purchase history (#87). */
+function purchaseLine(t: Messages, stats: ItemPurchaseStats): string {
+  if (stats.timesBought === 0 || stats.lastBoughtAt === null) {
+    return t.list.edit.neverBought;
+  }
+  const days = Math.max(0, Math.floor((Date.now() - Date.parse(stats.lastBoughtAt)) / DAY_MS));
+  const when =
+    days === 0
+      ? t.list.edit.boughtToday
+      : days === 1
+        ? t.list.edit.boughtYesterday
+        : `${t.list.edit.boughtDaysAgoPrefix} ${days} ${t.list.edit.boughtDaysAgoSuffix}`;
+  return `${stats.timesBought}${t.list.edit.boughtTimes} · ${when}`;
+}
 
 interface EntryEditFormProps {
   entry: EntryView;
@@ -40,6 +57,21 @@ export function EntryEditForm({
   const [categoryId, setCategoryId] = useState(entry.categoryId ?? '');
   // '' = automatic (whatever the catalogue matcher resolves).
   const [icon, setIcon] = useState(entry.icon ?? '');
+  const [stats, setStats] = useState<ItemPurchaseStats>();
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchItemStats(entry.name)
+      .then((result) => {
+        if (!cancelled) setStats(result);
+      })
+      .catch(() => {
+        // The editor works without the history line.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [entry.name]);
 
   function onSubmit(event: FormEvent): void {
     event.preventDefault();
@@ -92,6 +124,7 @@ export function EntryEditForm({
 
   return (
     <form className="entry-edit" onSubmit={onSubmit}>
+      {stats !== undefined && <p className="entry-edit-stats">{purchaseLine(t, stats)}</p>}
       <label className="entry-edit-wide">
         {t.list.edit.name}
         <input
