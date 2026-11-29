@@ -7,7 +7,7 @@ import {
   isChipActive,
   variantTogglePatch,
 } from '../src/lib/chips';
-import { formatQuantities, groupEntries, recentEntries } from '../src/lib/entries';
+import { formatQuantities, groupEntries, neededByDate, recentEntries } from '../src/lib/entries';
 
 function category(id: string, name: string, sortOrder: number): Category {
   return {
@@ -108,6 +108,30 @@ describe('groupEntries', () => {
         (group) => group.excluded !== true,
       ),
     ).toBe(true);
+  });
+});
+
+describe('neededByDate', () => {
+  it('returns the soonest source date among the portions (#117)', () => {
+    const portion = (sourceDate: string | null) => ({
+      id: sourceDate ?? 'manual',
+      entryId: 'e1',
+      quantity: null,
+      unit: null,
+      count: null,
+      origin: 'recipe' as const,
+      sourceTitle: null,
+      sourceDate,
+      addedById: null,
+      createdAt: '',
+      updatedAt: null,
+    });
+    expect(
+      neededByDate(
+        entry('e1', { portions: [portion('2026-12-05'), portion(null), portion('2026-12-02')] }),
+      ),
+    ).toBe('2026-12-02');
+    expect(neededByDate(entry('e2'))).toBeUndefined();
   });
 });
 

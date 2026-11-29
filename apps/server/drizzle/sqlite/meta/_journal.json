@@ -176,6 +176,13 @@
       "when": 1795941849792,
       "tag": "0024_tough_morph",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1795951633418,
+      "tag": "0025_fluffy_toro",
+      "breakpoints": true
     }
   ]
 }

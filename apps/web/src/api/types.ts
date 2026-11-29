@@ -65,8 +65,13 @@ export interface EntryPortion {
   unit: string | null;
   count: number | null;
   origin: 'manual' | 'recipe';
+  /** Which recipe this portion came from (#117); null on manual portions. */
+  sourceTitle: string | null;
+  /** YYYY-MM-DD the recipe is planned for; null when imported list-only. */
+  sourceDate: string | null;
   addedById: string | null;
   createdAt: string;
+  updatedAt: string | null;
 }
 
 export interface EntryView {

@@ -356,6 +356,10 @@ export const entryPortions = pgTable('entry_portions', {
   /** Pack count: 2 × 500 g keeps both numbers visible while shopping. */
   count: integer('count'),
   origin: text('origin', { enum: ['manual', 'recipe'] }).notNull(),
+  /** Which recipe this portion came from (#117) — a snapshot, no FK. */
+  sourceTitle: text('source_title'),
+  /** YYYY-MM-DD the recipe is planned for; null when imported list-only. */
+  sourceDate: text('source_date'),
   addedById: text('added_by_id').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
   /** Last portion.set per-portion clock; null = never edited (createdAt rules). */

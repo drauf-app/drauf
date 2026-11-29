@@ -126,6 +126,8 @@ describe('ImportPage', () => {
           { name: 'Zwiebeln', quantity: 2 },
         ],
       },
+      // Provenance for the created portions (#117).
+      sourceTitle: 'Gemüsecurry',
     });
   });
 });

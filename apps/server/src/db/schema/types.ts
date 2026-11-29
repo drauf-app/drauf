@@ -209,6 +209,10 @@ export interface EntryPortion {
   /** Pack count ("2 × 500 g"); null when none was chosen. */
   count: number | null;
   origin: PortionOrigin;
+  /** Which recipe this portion came from (#117) — a snapshot, no FK. */
+  sourceTitle: string | null;
+  /** YYYY-MM-DD the recipe is planned for; null when imported list-only. */
+  sourceDate: string | null;
   addedById: string | null;
   createdAt: Date;
   /** Last portion.set per-portion clock; null = never edited (createdAt rules). */
