@@ -146,7 +146,16 @@ export interface PlanEntry {
   link: string | null;
   imageUrl: string | null;
   cookId: string | null;
+  /** Present on GET /api/plan/entries responses (#105); null = nobody cooks. */
+  cook?: PlanEntryCook | null;
   createdAt: string;
+}
+
+/** Embedded cook on GET /api/plan/entries (#105); cookId stays alongside. */
+export interface PlanEntryCook {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
 }
 
 export interface HouseholdMember {

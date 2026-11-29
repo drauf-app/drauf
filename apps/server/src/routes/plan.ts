@@ -11,6 +11,7 @@ import {
   getPlanEntry,
   isHouseholdMember,
   listCookedPlanEntries,
+  listHouseholdMemberUsers,
   listMealSlots,
   listPlanEntries,
   updateMealSlot,
@@ -288,7 +289,26 @@ export function planRoutes(
         if (!isValidDate(from) || !isValidDate(to) || spanDays < 0 || spanDays > MAX_RANGE_DAYS) {
           return reply.code(400).send({ error: 'invalid_range' });
         }
-        return listPlanEntries(database, home.id, from, to);
+        // The cook embedded by name (#105): plan:read tokens cannot resolve
+        // member ids (the households routes are session-only by design), and
+        // a member's display name on a plan entry is in spirit plan data.
+        // Additive — cookId stays for existing consumers.
+        const members = new Map(
+          (await listHouseholdMemberUsers(database, home.id)).map((member) => [
+            member.userId,
+            member,
+          ]),
+        );
+        return (await listPlanEntries(database, home.id, from, to)).map((entry) => {
+          const cook = entry.cookId === null ? undefined : members.get(entry.cookId);
+          return {
+            ...entry,
+            cook:
+              cook === undefined
+                ? null
+                : { id: cook.userId, displayName: cook.displayName, avatarUrl: cook.avatarUrl },
+          };
+        });
       },
     );
 
