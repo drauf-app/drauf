@@ -1,0 +1,13 @@
+{
+  "name": "drauf-spike-webrtc-nat",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway NAT-traversal spike for #142 - not part of the workspace, never shipped",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "werift": "0.29.1",
+    "ws": "8.23.1"
+  }
+}

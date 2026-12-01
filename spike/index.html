@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>drauf NAT spike</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { margin: 0 auto; max-width: 480px; padding: 24px 16px; }
+  h1 { font-size: 1.2rem; }
+  label { display: block; margin: 12px 0 4px; font-size: 0.9rem; }
+  input { width: 100%; padding: 8px; font-size: 1rem; box-sizing: border-box; }
+  button { margin-top: 16px; padding: 12px 20px; font-size: 1rem; width: 100%; }
+  #verdict { font-size: 1.4rem; font-weight: 700; margin: 16px 0 8px; }
+  #verdict.ok { color: #1a7f37; } #verdict.bad { color: #b42318; }
+  pre { background: rgba(127,127,127,.12); padding: 12px; border-radius: 8px;
+        font-size: 0.75rem; white-space: pre-wrap; word-break: break-all; }
+</style>
+<h1>drauf NAT-traversal spike (#142)</h1>
+<p>Run this on <strong>mobile data</strong> (Wi-Fi off) and once per network you care about.</p>
+<label for="net">Network label (e.g. "Telekom LTE", "Cafe Wi-Fi")</label>
+<input id="net" placeholder="Telekom LTE">
+<button id="start">Start test</button>
+<div id="verdict"></div>
+<pre id="log"></pre>
+<script>
+const logEl = document.getElementById('log');
+const verdictEl = document.getElementById('verdict');
+const lines = [];
+function log(s) { lines.push(s); logEl.textContent = lines.join('\n'); }
+
+async function runTest() {
+  verdictEl.textContent = 'testing…'; verdictEl.className = '';
+  lines.length = 0;
+  const network = document.getElementById('net').value || 'unlabeled';
+  const token = location.pathname.split('/t/')[1].replace(/\/$/, '');
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?token=${token}`);
+  const localTypes = new Set(), remoteTypes = new Set(), rtts = [];
+  let finished = false;
+
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] });
+  const dc = pc.createDataChannel('spike');
+
+  function finish(ok, summaryExtra) {
+    if (finished) return; finished = true;
+    const summary = {
+      ok, network, userAgent: navigator.userAgent,
+      localCandidateTypes: [...localTypes], remoteCandidateTypes: [...remoteTypes],
+      medianRttMs: rtts.length ? rtts.sort((a,b)=>a-b)[Math.floor(rtts.length/2)] : null,
+      ...summaryExtra,
+    };
+    verdictEl.textContent = ok ? `✅ DIRECT connection (${summary.pair ?? ''})` : '❌ No direct connection (STUN-only failed)';
+    verdictEl.className = ok ? 'ok' : 'bad';
+    log('summary: ' + JSON.stringify(summary, null, 2));
+    if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'report', report: { summary, log: lines.slice() } }));
+  }
+
+  pc.onicecandidate = (e) => {
+    if (!e.candidate) return;
+    const type = /typ (\w+)/.exec(e.candidate.candidate)?.[1] ?? '?';
+    localTypes.add(type); log('local candidate: ' + type);
+    ws.send(JSON.stringify({ type: 'candidate', candidate: e.candidate.toJSON() }));
+  };
+  pc.onconnectionstatechange = () => {
+    log('connection: ' + pc.connectionState);
+    if (pc.connectionState === 'failed') finish(false, {});
+  };
+  dc.onopen = async () => {
+    log('data channel OPEN');
+    for (let i = 0; i < 10; i++) {
+      await new Promise((resolve) => {
+        const t = performance.now();
+        dc.onmessage = () => { rtts.push(Math.round(performance.now() - t)); resolve(); };
+        dc.send(JSON.stringify({ type: 'ping', t }));
+        setTimeout(resolve, 2000);
+      });
+    }
+    const stats = await pc.getStats();
+    let pair = null;
+    const byId = {};
+    stats.forEach((r) => { byId[r.id] = r; });
+    stats.forEach((r) => {
+      if (r.type === 'candidate-pair' && (r.selected || r.nominated) && r.state === 'succeeded') {
+        const l = byId[r.localCandidateId], rm = byId[r.remoteCandidateId];
+        if (l && rm) pair = `${l.candidateType} ↔ ${rm.candidateType}`;
+      }
+    });
+    finish(true, { pair });
+  };
+
+  ws.onmessage = async (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'answer') {
+      await pc.setRemoteDescription({ type: 'answer', sdp: msg.sdp });
+    } else if (msg.type === 'candidate') {
+      const type = /typ (\w+)/.exec(msg.candidate.candidate)?.[1] ?? '?';
+      remoteTypes.add(type); log('remote candidate: ' + type);
+      await pc.addIceCandidate(msg.candidate);
+    } else if (msg.type === 'error') {
+      log('server error: ' + msg.message);
+    }
+  };
+  ws.onopen = async () => {
+    log('signaling connected (network: ' + network + ')');
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    ws.send(JSON.stringify({ type: 'offer', sdp: offer.sdp }));
+  };
+  ws.onerror = () => { log('signaling websocket error'); finish(false, { signalingFailed: true }); };
+
+  setTimeout(() => finish(false, { timeout: true }), 20000);
+}
+document.getElementById('start').onclick = runTest;
+if (new URLSearchParams(location.search).get('auto')) runTest();
+</script>
+</html>
