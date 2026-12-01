@@ -145,6 +145,8 @@ describe('ListPage', () => {
     expect(await screen.findByText('Milch')).toBeDefined();
     expect(screen.getByText('Obst & Gemüse')).toBeDefined();
     expect(screen.getByRole('heading', { name: 'Wocheneinkauf' })).toBeDefined();
+    // No stores in the household: no store switcher at all.
+    expect(screen.queryByRole('button', { name: /^Laden:/ })).toBeNull();
   });
 
   it('shows the category icon in the group header (#71)', async () => {
@@ -184,6 +186,7 @@ describe('ListPage', () => {
     renderListPage();
 
     await screen.findByText('Milch');
+    expect(screen.getByRole('button', { name: 'Laden: Rewe' })).toBeDefined();
     const block = screen.getByText('Für andere Läden').closest('section') as HTMLElement;
     expect(within(block).getByText('Tofu')).toBeDefined();
     expect(within(block).getByText('Kaufland')).toBeDefined();

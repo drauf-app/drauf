@@ -154,6 +154,7 @@ export const de = {
     backToLists: 'Zurück zu den Listen',
     storePicker: 'Laden',
     householdOrder: 'Standard-Reihenfolge',
+    storeDefault: 'Standard',
     notInStore: 'Evtl. nicht in diesem Laden',
     otherStores: 'Für andere Läden',
     print: {

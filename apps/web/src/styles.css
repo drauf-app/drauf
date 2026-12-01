@@ -813,11 +813,6 @@ button:disabled {
 
 /* Store picker + stores page */
 
-.store-picker {
-  background: var(--surface);
-  font-size: 0.9rem;
-}
-
 .store-rows {
   list-style: none;
   margin: 0 0 1rem;
@@ -1750,6 +1745,35 @@ button:disabled {
 .menu .danger:hover,
 .menu .danger:focus-visible {
   background: color-mix(in srgb, var(--error) 10%, transparent);
+}
+
+/* Store switcher (mirrors the iOS toolbar menu): the storefront button
+   grows to show the selected store, the menu opens beneath it. */
+.store-menu-wrap {
+  position: relative;
+}
+
+.menu-trigger.store-trigger.selected {
+  width: auto;
+  gap: 0.4rem;
+  padding: 0 0.65rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+
+.store-trigger-name {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.store-menu .store-menu-check {
+  display: inline-flex;
+  width: 1.1rem;
+  color: var(--accent);
 }
 
 .menu-separator {
