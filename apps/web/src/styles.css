@@ -523,10 +523,12 @@ button:disabled {
   padding-bottom: 7rem;
 }
 
+/* Centered, not baseline: icon-only buttons (store, menu) have no text
+   baseline and would ride higher than the view toggle's glyphs. */
 .list-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 0.5rem 1rem;
   margin-bottom: 0.5rem;
 }
@@ -812,11 +814,6 @@ button:disabled {
 }
 
 /* Store picker + stores page */
-
-.store-picker {
-  background: var(--surface);
-  font-size: 0.9rem;
-}
 
 .store-rows {
   list-style: none;
@@ -1752,6 +1749,35 @@ button:disabled {
   background: color-mix(in srgb, var(--error) 10%, transparent);
 }
 
+/* Store switcher (mirrors the iOS toolbar menu): the storefront button
+   grows to show the selected store, the menu opens beneath it. */
+.store-menu-wrap {
+  position: relative;
+}
+
+.menu-trigger.store-trigger.selected {
+  width: auto;
+  gap: 0.4rem;
+  padding: 0 0.65rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+
+.store-trigger-name {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.store-menu .store-menu-check {
+  display: inline-flex;
+  width: 1.1rem;
+  color: var(--accent);
+}
+
 .menu-separator {
   border: none;
   border-top: 1px solid var(--border);
@@ -2440,10 +2466,15 @@ button:disabled {
   overflow: hidden;
 }
 
+/* Same outer height as .menu-trigger (2.1rem); the container's 1px border
+   lives outside the buttons. */
 .view-toggle button {
+  height: calc(2.1rem - 2px);
+  display: inline-flex;
+  align-items: center;
   border: none;
   border-radius: 0;
-  padding: 0.3rem 0.6rem;
+  padding: 0 0.6rem;
   font-size: 0.9rem;
   color: var(--text-muted);
 }

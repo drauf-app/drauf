@@ -81,6 +81,25 @@ export function CartIcon() {
   );
 }
 
+export function StoreIcon() {
+  return (
+    <Icon>
+      <path d="M4 9.5 5.5 4h13L20 9.5" />
+      <path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0" />
+      <path d="M5.5 12.2V20h13v-7.8" />
+      <path d="M10 20v-4.5h4V20" />
+    </Icon>
+  );
+}
+
+export function CheckIcon() {
+  return (
+    <Icon>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </Icon>
+  );
+}
+
 export function TrashIcon() {
   return (
     <Icon>

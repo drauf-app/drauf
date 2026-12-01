@@ -41,6 +41,7 @@ import {
   TrashIcon,
 } from '../components/icons';
 import { QuickAdd } from '../components/QuickAdd';
+import { StorePicker } from '../components/StorePicker';
 import { useT } from '../i18n';
 import {
   applyListEvent,
@@ -700,19 +701,11 @@ export function ListPage() {
           </form>
         )}
         {stores.length > 0 && (
-          <select
-            className="store-picker"
-            aria-label={t.list.storePicker}
-            value={list.defaultStoreId ?? ''}
-            onChange={(event) => handleStoreChange(event.target.value)}
-          >
-            <option value="">{t.list.householdOrder}</option>
-            {stores.map((store) => (
-              <option key={store.id} value={store.id}>
-                {store.name}
-              </option>
-            ))}
-          </select>
+          <StorePicker
+            stores={stores}
+            selectedId={selectedStore?.id ?? null}
+            onSelect={(storeId) => handleStoreChange(storeId ?? '')}
+          />
         )}
         <div className="view-toggle">
           <button
