@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { AddEntryInput, PatchEntryInput } from '../api/lists';
 import { fetchSuggestions } from '../api/lists';
-import type { EntryView, Suggestion } from '../api/types';
+import type { EntryView, StoreWithOrder, Suggestion } from '../api/types';
 import { useT } from '../i18n';
 import {
   amountReplacePatch,
@@ -39,6 +39,58 @@ interface QuickAddProps {
   /** Adds and returns the (possibly merged or local) entry, or undefined on failure. */
   onAdd: (input: AddEntryInput) => Promise<EntryView | undefined>;
   onPatch: (entryId: string, fields: PatchEntryInput) => void;
+  /** Household stores; the store chip row only shows when there are any. */
+  stores?: StoreWithOrder[];
+}
+
+/**
+ * One chip per store: tapping sets where to buy the entry, tapping the active
+ * one clears it. Same remember rule as the entry editor: an item that had no
+ * store when it was added learns the chosen one (corrections within the
+ * drawer re-learn), an item that already had one only changes this entry.
+ */
+function StoreChipRow({
+  entry,
+  stores,
+  initialPreference,
+  onPatch,
+}: {
+  entry: EntryView;
+  stores: StoreWithOrder[];
+  /** The item's remembered store when the drawer opened; null = none. */
+  initialPreference: string | null;
+  onPatch: QuickAddProps['onPatch'];
+}) {
+  const t = useT();
+  const remembers = initialPreference === null;
+  const [tapped, setTapped] = useState(false);
+
+  function tap(storeId: string): void {
+    const next = entry.storeId === storeId ? '' : storeId;
+    onPatch(entry.id, { storeId: next, ...(remembers ? { rememberStore: true } : {}) });
+    setTapped(true);
+  }
+
+  return (
+    <div className="chip-group chip-stores">
+      {stores.map((store) => (
+        <button
+          key={store.id}
+          type="button"
+          className={entry.storeId === store.id ? 'chip chip-store active' : 'chip chip-store'}
+          aria-pressed={entry.storeId === store.id}
+          onClick={() => tap(store.id)}
+        >
+          {store.name}
+        </button>
+      ))}
+      {tapped && (
+        <span className="chip-store-hint">
+          {remembers ? t.quickAdd.storeRemembered : t.quickAdd.storeOnce}
+        </span>
+      )}
+    </div>
+  );
 }
 
 function ChipRow({
@@ -131,14 +183,22 @@ function CustomVariantChip({ onApply }: { onApply: (text: string) => void }) {
 function DetailsView({
   entry,
   suggestion,
+  stores,
   onPatch,
 }: {
   entry: EntryView;
   suggestion: Suggestion | undefined;
+  stores: StoreWithOrder[];
   onPatch: QuickAddProps['onPatch'];
 }) {
   const t = useT();
   const groups = buildChipGroups(suggestion);
+  // A plain add stamps the item's remembered store, so the freshly added
+  // entry's store stands in where no suggestion says it (free text). A
+  // catalogue suggestion has no household row, hence no preference.
+  const [initialPreference] = useState<string | null>(() =>
+    suggestion === undefined ? entry.storeId : (suggestion.preferredStoreId ?? null),
+  );
   // undefined = the text field is closed; otherwise it is the source of truth.
   const [raw, setRaw] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -272,6 +332,14 @@ function DetailsView({
       <ChipRow chips={groups.varieties} isActive={isActive} onTap={chipTap}>
         {raw === undefined && <CustomVariantChip onApply={applyCustom} />}
       </ChipRow>
+      {stores.length > 0 && (
+        <StoreChipRow
+          entry={entry}
+          stores={stores}
+          initialPreference={initialPreference}
+          onPatch={onPatch}
+        />
+      )}
       <div className="chip-group chip-flags">
         {ENTRY_FLAGS.map((flag) => (
           <button
@@ -294,7 +362,7 @@ function DetailsView({
  * its details, whose chips adjust the entry in place. The input stays ready
  * for the next article the whole time.
  */
-export function QuickAdd({ entries, onAdd, onPatch }: QuickAddProps) {
+export function QuickAdd({ entries, onAdd, onPatch, stores = [] }: QuickAddProps) {
   const t = useT();
   const [value, setValue] = useState('');
   const [open, setOpen] = useState(false);
@@ -456,6 +524,7 @@ export function QuickAdd({ entries, onAdd, onPatch }: QuickAddProps) {
             key={detailsEntry.id}
             entry={detailsEntry}
             suggestion={details?.suggestion}
+            stores={stores}
             onPatch={onPatch}
           />
         )}

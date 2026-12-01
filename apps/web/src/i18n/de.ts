@@ -321,6 +321,8 @@ export const de = {
   quickAdd: {
     placeholder: 'Was brauchst du?',
     nextArticle: 'Nächster Artikel …',
+    storeRemembered: 'Für dieses Produkt gemerkt',
+    storeOnce: 'Nur dieses Mal',
     add: 'Drauf!',
     close: 'Schließen',
     customVariant: 'Eigene Variante',

@@ -261,6 +261,85 @@ describe('ListPage', () => {
     expect(await screen.findByRole('option', { name: /Nudeln/ })).toBeDefined();
   });
 
+  describe('store chips in the drawer', () => {
+    const STORES: StoreWithOrder[] = ['Rewe', 'Kaufland'].map((name) => ({
+      id: name.toLowerCase(),
+      householdId: 'h1',
+      name,
+      createdAt: '',
+      categoryOrder: [],
+      excludedCategoryIds: [],
+    }));
+
+    function stubWithStores(suggestion: Suggestion, added: EntryView) {
+      const patched: unknown[] = [];
+      let current = added;
+      stubListApi({
+        stores: STORES,
+        entries: [],
+        suggestions: [suggestion],
+        onEntryPost: () => current,
+        onEntryPatch: (_url, body) => {
+          const fields = JSON.parse(body) as { storeId?: string };
+          patched.push(JSON.parse(body));
+          current = {
+            ...current,
+            storeId: fields.storeId === '' ? null : (fields.storeId ?? null),
+          };
+          return current;
+        },
+      });
+      return patched;
+    }
+
+    async function addVeganesHack() {
+      renderListPage();
+      const user = userEvent.setup();
+      await user.type(await screen.findByLabelText('Was brauchst du?'), 'veg');
+      await user.click(await screen.findByRole('option', { name: /Veganes Hack/ }));
+      return user;
+    }
+
+    const HACK = entryView({ id: 'e2', name: 'Veganes Hack', nameNormalized: 'veganes hack' });
+
+    it('remembers the store for an item that had none, corrections included', async () => {
+      const patched = stubWithStores(
+        { ...SUGGESTION, name: 'Veganes Hack', preferredStoreId: null },
+        HACK,
+      );
+      const user = await addVeganesHack();
+
+      await user.click(await screen.findByRole('button', { name: 'Rewe' }));
+      expect(await screen.findByText('Für dieses Produkt gemerkt')).toBeDefined();
+      // Correcting a mis-tap re-learns instead of leaving the wrong store behind.
+      await user.click(screen.getByRole('button', { name: 'Kaufland' }));
+      expect((await screen.findByRole('button', { name: 'Kaufland' })).className).toContain(
+        'active',
+      );
+      // Tapping the active chip clears it again.
+      await user.click(screen.getByRole('button', { name: 'Kaufland' }));
+      expect(patched).toEqual([
+        { storeId: 'rewe', rememberStore: true },
+        { storeId: 'kaufland', rememberStore: true },
+        { storeId: '', rememberStore: true },
+      ]);
+    });
+
+    it('treats a different store as a one-off when the item has one', async () => {
+      const patched = stubWithStores(
+        { ...SUGGESTION, name: 'Veganes Hack', preferredStoreId: 'rewe' },
+        { ...HACK, storeId: 'rewe' },
+      );
+      const user = await addVeganesHack();
+
+      // The stamped store shows as active right away.
+      expect((await screen.findByRole('button', { name: 'Rewe' })).className).toContain('active');
+      await user.click(screen.getByRole('button', { name: 'Kaufland' }));
+      expect(await screen.findByText('Nur dieses Mal')).toBeDefined();
+      expect(patched).toEqual([{ storeId: 'kaufland' }]);
+    });
+  });
+
   it('shows the categorizing hint only while the guess is pending', async () => {
     stubListApi({
       entries: [

@@ -2644,6 +2644,17 @@ button:disabled {
   }
 }
 
+/* Where to buy it: its own row, set apart from the amount/variety chips. */
+.chip-stores {
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.chip-store-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
 .details-toggle {
   align-self: flex-start;
   font-size: 0.85rem;

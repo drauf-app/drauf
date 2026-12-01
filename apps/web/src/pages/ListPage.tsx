@@ -901,7 +901,7 @@ export function ListPage() {
         </details>
       )}
 
-      <QuickAdd entries={entries} onAdd={handleAdd} onPatch={setFields} />
+      <QuickAdd entries={entries} onAdd={handleAdd} onPatch={setFields} stores={stores} />
     </section>
   );
 }
