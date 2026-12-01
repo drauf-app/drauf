@@ -68,6 +68,12 @@ describe('remote access administration (#142)', () => {
       expect(status.running).toBe(false);
       expect(typeof status.instanceId).toBe('string');
       expect((status.instanceId as string).length).toBe(22);
+      expect(status.turn).toEqual({
+        state: 'unconfigured',
+        lastMintAt: null,
+        lastError: null,
+        lastErrorAt: null,
+      });
     });
 
     it('pairs, lists and revokes devices', async () => {
@@ -121,6 +127,40 @@ describe('remote access administration (#142)', () => {
         headers: admin,
       });
       expect(again.statusCode).toBe(404);
+    });
+  });
+
+  describe('with TURN keys that do not work (#147)', () => {
+    beforeEach(async () => {
+      ctx = await createTestApp(
+        {
+          remote: {
+            ...remoteConfig,
+            cloudflareTurn: { keyId: 'key-1', apiToken: 'wrong-token' },
+          },
+        },
+        { turnFetch: async () => new Response('unauthorized', { status: 401 }) },
+      );
+      admin = await login('admin', true);
+    });
+
+    afterEach(async () => {
+      await ctx.close();
+    });
+
+    it('shows the failing mint in the status as soon as an admin asks', async () => {
+      const response = await ctx.app.inject({
+        method: 'GET',
+        url: '/api/admin/remote/status',
+        headers: admin,
+      });
+      const { turn } = response.json() as {
+        turn: { state: string; lastError: string | null; lastErrorAt: string | null };
+      };
+      expect(turn.state).toBe('failing');
+      expect(turn.lastError).toBe('credential mint failed with status 401');
+      expect(turn.lastErrorAt).not.toBeNull();
+      expect(response.body).not.toContain('wrong-token');
     });
   });
 

@@ -41,6 +41,19 @@ Reliability expectation: STUN-only hole punching fails on symmetric
 carrier-grade NAT (measured on a German mobile network); configuring TURN
 is the reliability knob.
 
+A failed credential mint never blocks a connection attempt: peers fall back
+to STUN only (or to still-valid earlier credentials). The typical symptom is
+that remote access works on WiFi but not on mobile data. To make that
+visible, `GET /api/admin/remote/status` reports `turn.state`:
+`unconfigured`, `unknown` (keys set, nothing minted yet), `ok` or `failing`.
+When it fails, it also includes `lastError` and `lastErrorAt`. The admin
+settings show it next to the relay status.
+
+Requesting the status triggers a mint attempt when none has been made yet,
+or when the last failure is older than a minute. A wrong token therefore
+shows up as soon as an admin opens the settings, not only after the first
+phone fails.
+
 ## Pairing payload (QR code)
 
 Rendered by the admin settings, scanned once by the app, returned exactly

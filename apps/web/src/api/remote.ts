@@ -8,6 +8,15 @@ export interface RemoteStatus {
   signal: 'stopped' | 'connecting' | 'registered' | 'waiting';
   instanceId: string | null;
   connectedDevices: number;
+  /** TURN credential health (#147); absent on older servers. */
+  turn?: TurnHealth;
+}
+
+export interface TurnHealth {
+  state: 'unconfigured' | 'unknown' | 'ok' | 'failing';
+  lastMintAt: string | null;
+  lastError: string | null;
+  lastErrorAt: string | null;
 }
 
 export interface RemoteDevice {

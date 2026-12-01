@@ -7,7 +7,7 @@ import { getRemoteDevice, touchRemoteDevice } from '../db/repositories.js';
 import type { RemoteDevice } from '../db/schema/types.js';
 import { ChannelBridge } from './bridge.js';
 import { envelopeDeviceId, openEnvelope, sealEnvelope } from './crypto.js';
-import { createIceProvider, type IceProvider } from './ice.js';
+import { createIceProvider, type IceProvider, type TurnHealth } from './ice.js';
 import { loadOrCreateIdentity, type RemoteIdentity } from './identity.js';
 import {
   type PairingPayload,
@@ -31,6 +31,8 @@ export interface RemoteStatus {
   signal: SignalClientState;
   instanceId: string | null;
   connectedDevices: number;
+  /** Whether TURN relaying works; without it, mobile networks often fail (#147). */
+  turn: TurnHealth;
 }
 
 export interface RemoteService {
@@ -62,15 +64,17 @@ export function createRemoteService(options: {
   config: RemoteConfig | undefined;
   database: Database;
   log: FastifyBaseLogger;
+  turnFetch?: typeof fetch;
 }): RemoteService {
   const { config, database } = options;
   const log = options.log.child({ module: 'remote' });
   const sessions = new Map<string, Session>();
   let identity: RemoteIdentity | undefined;
   let client: SignalClient | undefined;
-  let ice: IceProvider | undefined;
   let localPort = 0;
   let running = false;
+  const ice: IceProvider | undefined =
+    config === undefined ? undefined : createIceProvider(config, log, options.turnFetch);
 
   async function ensureIdentity(): Promise<RemoteIdentity> {
     identity ??= await loadOrCreateIdentity(database);
@@ -88,10 +92,7 @@ export function createRemoteService(options: {
   }
 
   async function iceServers() {
-    if (ice === undefined && config !== undefined) {
-      ice = createIceProvider(config, log);
-    }
-    return ice === undefined ? [] : ice();
+    return ice === undefined ? [] : ice.servers();
   }
 
   async function waitForGathering(pc: RTCPeerConnection): Promise<void> {
@@ -220,12 +221,21 @@ export function createRemoteService(options: {
     },
 
     async status(): Promise<RemoteStatus> {
+      // Opening the admin card is when a misconfiguration should show up,
+      // not only after the first phone fails on mobile data.
+      await ice?.probe();
       return {
         enabled: config !== undefined,
         running,
         signal: client?.state ?? 'stopped',
         instanceId: config === undefined ? null : (await ensureIdentity()).instanceId,
         connectedDevices: sessions.size,
+        turn: ice?.health() ?? {
+          state: 'unconfigured',
+          lastMintAt: null,
+          lastError: null,
+          lastErrorAt: null,
+        },
       };
     },
 
