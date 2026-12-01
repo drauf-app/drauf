@@ -93,7 +93,9 @@ export function RemoteAccess() {
         <div className="settings-group">
           <p className="setting-row">
             <span className="setting-label">{t.settings.remoteRelay}</span>
-            <span>
+            <span
+              className={`remote-status ${status.signal === 'registered' ? 'online' : 'offline'}`}
+            >
               {status.signal === 'registered'
                 ? t.settings.remoteRelayConnected
                 : t.settings.remoteRelayConnecting}
@@ -108,13 +110,15 @@ export function RemoteAccess() {
                 <li key={device.id} className="setting-row">
                   <span className="setting-label">
                     {device.name}
-                    <span className="setting-locked">
-                      {device.connected
-                        ? t.settings.remoteConnected
-                        : device.lastSeenAt === null
+                    {device.connected ? (
+                      <span className="remote-status online">{t.settings.remoteConnected}</span>
+                    ) : (
+                      <span className="setting-locked">
+                        {device.lastSeenAt === null
                           ? t.settings.remoteNeverSeen
                           : `${t.settings.remoteLastSeen} ${new Date(device.lastSeenAt).toLocaleDateString()}`}
-                    </span>
+                      </span>
+                    )}
                   </span>
                   <button
                     type="button"
