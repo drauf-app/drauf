@@ -1,9 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Category, EntryView, ListDetail, StoreWithOrder, Suggestion } from '../src/api/types';
 import { loginLocal, resetAuthForTests } from '../src/auth/store';
+import { STORE_HINT_MS } from '../src/components/QuickAdd';
 import { pendingOps } from '../src/lib/offline';
 import { ListPage } from '../src/pages/ListPage';
 import { fakeResponse, type RecordedRequest, stubFetch } from './fake-fetch';
@@ -282,10 +283,9 @@ describe('ListPage', () => {
         onEntryPatch: (_url, body) => {
           const fields = JSON.parse(body) as { storeId?: string };
           patched.push(JSON.parse(body));
-          current = {
-            ...current,
-            storeId: fields.storeId === '' ? null : (fields.storeId ?? null),
-          };
+          if (fields.storeId !== undefined) {
+            current = { ...current, storeId: fields.storeId === '' ? null : fields.storeId };
+          }
           return current;
         },
       });
@@ -335,8 +335,55 @@ describe('ListPage', () => {
       // The stamped store shows as active right away.
       expect((await screen.findByRole('button', { name: 'Rewe' })).className).toContain('active');
       await user.click(screen.getByRole('button', { name: 'Kaufland' }));
-      expect(await screen.findByText('Nur dieses Mal')).toBeDefined();
+      expect(await screen.findByText(/Nur dieses Mal/)).toBeDefined();
       expect(patched).toEqual([{ storeId: 'kaufland' }]);
+    });
+
+    it('turns a one-off into the remembered store via the Merken pill', async () => {
+      const patched = stubWithStores(
+        { ...SUGGESTION, name: 'Veganes Hack', preferredStoreId: 'rewe' },
+        { ...HACK, storeId: 'rewe' },
+      );
+      const user = await addVeganesHack();
+
+      await user.click(await screen.findByRole('button', { name: 'Kaufland' }));
+      await user.click(await screen.findByRole('button', { name: 'Merken' }));
+      expect(await screen.findByText('Für dieses Produkt gemerkt')).toBeDefined();
+      expect(screen.queryByRole('button', { name: 'Merken' })).toBeNull();
+
+      // Clearing and then Merken forgets the preference ('' = any store).
+      await user.click(screen.getByRole('button', { name: 'Kaufland' }));
+      await user.click(await screen.findByRole('button', { name: 'Merken' }));
+      // The store travels with Merken, so an in-flight chip patch cannot win.
+      expect(patched).toEqual([
+        { storeId: 'kaufland' },
+        { storeId: 'kaufland', rememberStore: true },
+        { storeId: '' },
+        { storeId: '', rememberStore: true },
+      ]);
+    });
+
+    it('withdraws the Merken offer after a few seconds', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        stubWithStores(
+          { ...SUGGESTION, name: 'Veganes Hack', preferredStoreId: 'rewe' },
+          { ...HACK, storeId: 'rewe' },
+        );
+        renderListPage();
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        await user.type(await screen.findByLabelText('Was brauchst du?'), 'veg');
+        await user.click(await screen.findByRole('option', { name: /Veganes Hack/ }));
+        await user.click(await screen.findByRole('button', { name: 'Kaufland' }));
+        expect(await screen.findByRole('button', { name: 'Merken' })).toBeDefined();
+
+        await act(async () => {
+          vi.advanceTimersByTime(STORE_HINT_MS);
+        });
+        expect(screen.queryByRole('button', { name: 'Merken' })).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

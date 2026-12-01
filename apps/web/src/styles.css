@@ -2655,6 +2655,29 @@ button:disabled {
   color: var(--text-muted);
 }
 
+/* Short-lived offer after a one-off store tap: "Nur dieses Mal · Merken". */
+.store-once-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.1rem 0.15rem 0.1rem 0.6rem;
+}
+
+.store-once-pill button {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  cursor: pointer;
+}
+
 .details-toggle {
   align-self: flex-start;
   font-size: 0.85rem;

@@ -32,6 +32,8 @@ import { ItemIcon } from './ItemIcon';
 
 const SUGGEST_DEBOUNCE_MS = 150;
 const DETAILS_PATCH_DEBOUNCE_MS = 500;
+/** How long the "Nur dieses Mal · Merken" pill stays offered. */
+export const STORE_HINT_MS = 6000;
 
 interface QuickAddProps {
   /** Current entries; the details view reflects the live entry state. */
@@ -63,12 +65,29 @@ function StoreChipRow({
 }) {
   const t = useT();
   const remembers = initialPreference === null;
-  const [tapped, setTapped] = useState(false);
+  // 'remembered' = this tap trained the item; 'once' = a one-off, offering
+  // the short-lived "Merken" action; undefined = nothing to say.
+  const [hint, setHint] = useState<'remembered' | 'once'>();
+  const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(hideTimer.current), []);
+
+  function show(next: 'remembered' | 'once'): void {
+    setHint(next);
+    clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setHint(undefined), STORE_HINT_MS);
+  }
 
   function tap(storeId: string): void {
     const next = entry.storeId === storeId ? '' : storeId;
     onPatch(entry.id, { storeId: next, ...(remembers ? { rememberStore: true } : {}) });
-    setTapped(true);
+    show(remembers ? 'remembered' : 'once');
+  }
+
+  function rememberNow(): void {
+    // The store is sent along so an in-flight chip patch can never make the
+    // server remember the previous store; '' forgets the preference.
+    onPatch(entry.id, { storeId: entry.storeId ?? '', rememberStore: true });
+    show('remembered');
   }
 
   return (
@@ -84,9 +103,17 @@ function StoreChipRow({
           {store.name}
         </button>
       ))}
-      {tapped && (
-        <span className="chip-store-hint">
-          {remembers ? t.quickAdd.storeRemembered : t.quickAdd.storeOnce}
+      {hint === 'remembered' && (
+        <span className="chip-store-hint" role="status">
+          {t.quickAdd.storeRemembered}
+        </span>
+      )}
+      {hint === 'once' && (
+        <span className="store-once-pill" role="status">
+          {t.quickAdd.storeOnce}
+          <button type="button" onClick={rememberNow}>
+            {t.quickAdd.storeRemember}
+          </button>
         </span>
       )}
     </div>

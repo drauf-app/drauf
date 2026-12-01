@@ -323,6 +323,7 @@ export const de = {
     nextArticle: 'Nächster Artikel …',
     storeRemembered: 'Für dieses Produkt gemerkt',
     storeOnce: 'Nur dieses Mal',
+    storeRemember: 'Merken',
     add: 'Drauf!',
     close: 'Schließen',
     customVariant: 'Eigene Variante',
