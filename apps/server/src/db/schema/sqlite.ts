@@ -391,3 +391,29 @@ export const loginCodes = sqliteTable('login_codes', {
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
 });
+
+/**
+ * Single-row Ed25519 identity for remote access (#142). The instance id the
+ * signaling relay knows is derived from the public key, so the row must
+ * survive restarts; it is created lazily on first remote use.
+ */
+export const remoteInstance = sqliteTable('remote_instance', {
+  /** Always 1; the table holds exactly one row. */
+  id: integer('id').primaryKey(),
+  /** Base64 SPKI DER. */
+  publicKey: text('public_key').notNull(),
+  /** Base64 PKCS#8 DER. Access to this value equals owning the instance id. */
+  privateKey: text('private_key').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+});
+
+/** A paired iOS device for remote access (#142). */
+export const remoteDevices = sqliteTable('remote_devices', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  /** Per-device pre-shared key (base64url, 32 bytes): revoking one device never rotates another. */
+  psk: text('psk').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  /** Updated when a signaling handshake for this device succeeds. */
+  lastSeenAt: integer('last_seen_at', { mode: 'timestamp_ms' }),
+});

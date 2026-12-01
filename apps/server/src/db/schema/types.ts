@@ -242,6 +242,27 @@ export interface ListMember {
   createdAt: Date;
 }
 
+/** Single-row Ed25519 identity for remote access (#142); id is always 1. */
+export interface RemoteInstance {
+  id: number;
+  /** Base64 SPKI DER. */
+  publicKey: string;
+  /** Base64 PKCS#8 DER. Access to this value equals owning the instance id. */
+  privateKey: string;
+  createdAt: Date;
+}
+
+/** A paired iOS device for remote access (#142). */
+export interface RemoteDevice {
+  id: string;
+  name: string;
+  /** Per-device pre-shared key (base64url, 32 bytes). */
+  psk: string;
+  createdAt: Date;
+  /** Updated when a signaling handshake for this device succeeds. */
+  lastSeenAt: Date | null;
+}
+
 import type * as pg from './pg.js';
 import type * as sqlite from './sqlite.js';
 
@@ -306,3 +327,7 @@ type _SqliteInstanceSetting = Assert<
 type _SqliteHouseholdMember = Assert<
   Eq<typeof sqlite.householdMembers.$inferSelect, HouseholdMember>
 >;
+type _PgRemoteInstance = Assert<Eq<typeof pg.remoteInstance.$inferSelect, RemoteInstance>>;
+type _SqliteRemoteInstance = Assert<Eq<typeof sqlite.remoteInstance.$inferSelect, RemoteInstance>>;
+type _PgRemoteDevice = Assert<Eq<typeof pg.remoteDevices.$inferSelect, RemoteDevice>>;
+type _SqliteRemoteDevice = Assert<Eq<typeof sqlite.remoteDevices.$inferSelect, RemoteDevice>>;

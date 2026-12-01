@@ -22,6 +22,8 @@ import type {
   PortionOrigin,
   PurchaseEvent,
   RefreshToken,
+  RemoteDevice,
+  RemoteInstance,
   Store,
   User,
   UserIdentity,
@@ -1675,4 +1677,62 @@ export async function isUserInListHousehold(
     )
     .where(eq(t.listHouseholds.listId, listId));
   return rows.length > 0;
+}
+
+export async function getRemoteInstance(database: Database): Promise<RemoteInstance | undefined> {
+  const { db, t } = unwrap(database);
+  const rows = await db.select().from(t.remoteInstance).where(eq(t.remoteInstance.id, 1));
+  return rows[0];
+}
+
+export async function createRemoteInstance(
+  database: Database,
+  input: { publicKey: string; privateKey: string },
+): Promise<RemoteInstance> {
+  const { db, t } = unwrap(database);
+  const row: RemoteInstance = { id: 1, createdAt: new Date(), ...input };
+  await db.insert(t.remoteInstance).values(row);
+  return row;
+}
+
+export async function createRemoteDevice(
+  database: Database,
+  input: { name: string; psk: string },
+): Promise<RemoteDevice> {
+  const { db, t } = unwrap(database);
+  const device: RemoteDevice = { id: newId(), createdAt: new Date(), lastSeenAt: null, ...input };
+  await db.insert(t.remoteDevices).values(device);
+  return device;
+}
+
+export async function listRemoteDevices(database: Database): Promise<RemoteDevice[]> {
+  const { db, t } = unwrap(database);
+  return db.select().from(t.remoteDevices).orderBy(asc(t.remoteDevices.createdAt));
+}
+
+export async function getRemoteDevice(
+  database: Database,
+  id: string,
+): Promise<RemoteDevice | undefined> {
+  const { db, t } = unwrap(database);
+  const rows = await db.select().from(t.remoteDevices).where(eq(t.remoteDevices.id, id));
+  return rows[0];
+}
+
+export async function deleteRemoteDevice(database: Database, id: string): Promise<boolean> {
+  const { db, t } = unwrap(database);
+  const rows = await db
+    .select({ id: t.remoteDevices.id })
+    .from(t.remoteDevices)
+    .where(eq(t.remoteDevices.id, id));
+  if (rows.length === 0) {
+    return false;
+  }
+  await db.delete(t.remoteDevices).where(eq(t.remoteDevices.id, id));
+  return true;
+}
+
+export async function touchRemoteDevice(database: Database, id: string, when: Date): Promise<void> {
+  const { db, t } = unwrap(database);
+  await db.update(t.remoteDevices).set({ lastSeenAt: when }).where(eq(t.remoteDevices.id, id));
 }
