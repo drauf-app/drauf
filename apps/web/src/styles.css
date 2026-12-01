@@ -2750,10 +2750,13 @@ button:disabled {
 /* Remote access (#142) */
 .remote-pair {
   display: flex;
+  /* The global form rule sets column; this one lays out input + button. */
+  flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   margin-top: 0.6rem;
+  margin-bottom: 0.6rem;
 }
 
 .remote-pair input[type="text"] {
@@ -2765,6 +2768,34 @@ button:disabled {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+/* Status pill: a dot plus label, tinted from its text colour. */
+.remote-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.remote-status::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.remote-status.online {
+  color: var(--accent);
+}
+
+.remote-status.offline {
+  color: var(--text-muted);
 }
 
 .remote-qr {

@@ -109,7 +109,8 @@ describe('RemoteAccess (#142)', () => {
     render(<RemoteAccess />);
     const user = userEvent.setup();
 
-    expect(await screen.findByText('gerade verbunden')).toBeDefined();
+    // One "Verbunden" pill for the relay, one for the connected device.
+    expect(await screen.findAllByText('Verbunden')).toHaveLength(2);
     await user.click(screen.getByRole('button', { name: 'Entfernen: Altes iPad' }));
     expect(deletes).toEqual(['/api/admin/remote/devices/device-1']);
     expect(await screen.findByText('Noch keine gekoppelten Geräte.')).toBeDefined();
