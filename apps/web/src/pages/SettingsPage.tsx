@@ -5,6 +5,7 @@ import { fetchSettings, type InstanceSetting, updateSetting } from '../api/setti
 import { fetchVersion, releasesUrl, type ServerVersion } from '../api/version';
 import { ApiError, apiJson } from '../auth/store';
 import { ItemIcon } from '../components/ItemIcon';
+import { RemoteAccess } from '../components/RemoteAccess';
 import { useT } from '../i18n';
 import { refreshIconRegistry, useIconRegistry } from '../lib/icon-registry';
 
@@ -292,6 +293,8 @@ export function SettingsPage() {
           <Link to="/settings/items">{t.settings.catalogLink}</Link>
         </p>
       </div>
+
+      <RemoteAccess />
 
       <h2>{t.settings.updatesSection}</h2>
       <div className="settings-group">
