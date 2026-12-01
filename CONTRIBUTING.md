@@ -20,6 +20,16 @@ git commit -s -m "feat: your change"
 
 This adds a line like `Signed-off-by: Jane Doe <jane@example.com>` to the commit. Pull requests with unsigned commits cannot be merged.
 
+## Dependencies
+
+pnpm refuses package versions published less than 7 days ago
+(`minimumReleaseAge` in `pnpm-workspace.yaml`), so a hijacked release has
+time to be caught before it reaches the lockfile. If you really need a newer
+version sooner, add the exact `name@version` to `minimumReleaseAgeExclude`
+and say why in the pull request. CI fails on high or critical advisories in
+production dependencies (`pnpm audit --prod --audit-level high`).
+Dependabot proposes grouped updates weekly.
+
 ## Item catalogue
 
 The item catalogue (items, categories, synonyms, variants) lives as data files in `packages/catalog`. Additions and corrections are very welcome and do not require any coding.

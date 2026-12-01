@@ -6,3 +6,14 @@ allowBuilds:
   argon2: true
   better-sqlite3: true
   esbuild: true
+
+# Supply chain (#140): never resolve a version published less than 7 days
+# ago, so a hijacked release has time to be caught and yanked first.
+minimumReleaseAge: 10080
+# Exact versions already locked before the rule existed; each entry can go
+# once that version is older than 7 days (all by 2026-12-07).
+minimumReleaseAgeExclude:
+  - cross-spawn@7.1.2
+  - mediabunny@1.66.5
+  - werift@0.29.1
+  - ws@8.23.1
