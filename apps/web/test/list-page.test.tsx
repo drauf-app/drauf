@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Category, EntryView, ListDetail, Suggestion } from '../src/api/types';
+import type { Category, EntryView, ListDetail, StoreWithOrder, Suggestion } from '../src/api/types';
 import { loginLocal, resetAuthForTests } from '../src/auth/store';
 import { pendingOps } from '../src/lib/offline';
 import { ListPage } from '../src/pages/ListPage';
@@ -51,6 +51,7 @@ function entryView(overrides: Partial<EntryView>): EntryView {
     flags: null,
     note: null,
     categoryId: 'c1',
+    storeId: null,
     fieldTimes: null,
     checkedAt: null,
     checkedById: null,
@@ -76,6 +77,8 @@ const SUGGESTION: Suggestion = {
 };
 
 interface StubOptions {
+  list?: ListDetail;
+  stores?: StoreWithOrder[];
   entries?: EntryView[];
   suggestions?: Suggestion[];
   onEntryPost?: (body: string) => EntryView;
@@ -88,7 +91,7 @@ function stubListApi(options: StubOptions = {}): RecordedRequest[] {
   return stubFetch((url, init) => {
     const method = init?.method ?? 'GET';
     if (url === '/api/lists/l1' && method === 'GET') {
-      return fakeResponse(200, LIST);
+      return fakeResponse(200, options.list ?? LIST);
     }
     if (url === '/api/lists/l1' && method === 'PATCH') {
       const view = options.onListPatch?.(String(init?.body));
@@ -101,7 +104,7 @@ function stubListApi(options: StubOptions = {}): RecordedRequest[] {
       return fakeResponse(200, CATEGORIES);
     }
     if (url === '/api/stores' && method === 'GET') {
-      return fakeResponse(200, []);
+      return fakeResponse(200, options.stores ?? []);
     }
     if (url.startsWith('/api/catalog/suggest?') && method === 'GET') {
       return fakeResponse(200, options.suggestions ?? [SUGGESTION]);
@@ -152,6 +155,42 @@ describe('ListPage', () => {
     const icon = header.querySelector('.openmoji') as HTMLElement;
     expect(icon).not.toBeNull();
     expect(icon.style.getPropertyValue('--openmoji-url')).toBe('url(/openmoji/1F955.svg)');
+  });
+
+  it('moves entries bound to another store into their own block, chip included', async () => {
+    const store = (id: string, name: string): StoreWithOrder => ({
+      id,
+      householdId: 'h1',
+      name,
+      createdAt: '',
+      categoryOrder: [],
+      excludedCategoryIds: [],
+    });
+    stubListApi({
+      list: { ...LIST, defaultStoreId: 'rewe' },
+      stores: [store('rewe', 'Rewe'), store('kaufland', 'Kaufland')],
+      entries: [
+        entryView({ id: 'e1', name: 'Milch' }),
+        entryView({
+          id: 'e2',
+          name: 'Veganes Hack',
+          nameNormalized: 'veganes hack',
+          storeId: 'rewe',
+        }),
+        entryView({ id: 'e3', name: 'Tofu', nameNormalized: 'tofu', storeId: 'kaufland' }),
+      ],
+    });
+    renderListPage();
+
+    await screen.findByText('Milch');
+    const block = screen.getByText('Für andere Läden').closest('section') as HTMLElement;
+    expect(within(block).getByText('Tofu')).toBeDefined();
+    expect(within(block).getByText('Kaufland')).toBeDefined();
+    expect(within(block).queryByText('Milch')).toBeNull();
+    // Bound to the selected store is the expected case: no chip.
+    const hack = screen.getByText('Veganes Hack').closest('li') as HTMLElement;
+    expect(within(hack).queryByText('Rewe')).toBeNull();
+    expect(block.contains(hack)).toBe(false);
   });
 
   it('adds a tapped suggestion bare and adjusts it via drawer chips', async () => {

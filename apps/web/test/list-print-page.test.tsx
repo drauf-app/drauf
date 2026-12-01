@@ -60,6 +60,7 @@ function entry(overrides: Partial<EntryView> & { id: string; name: string }): En
     flags: null,
     note: null,
     categoryId: null,
+    storeId: null,
     fieldTimes: null,
     checkedAt: null,
     checkedById: null,

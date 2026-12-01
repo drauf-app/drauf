@@ -554,6 +554,7 @@ export async function createListEntry(
     variant: string | null;
     note: string | null;
     categoryId: string | null;
+    storeId: string | null;
   },
 ): Promise<ListEntry> {
   const { db, t } = unwrap(database);
@@ -621,7 +622,14 @@ export async function updateListEntry(
   patch: Partial<
     Pick<
       ListEntry,
-      'name' | 'nameNormalized' | 'variant' | 'flags' | 'note' | 'categoryId' | 'fieldTimes'
+      | 'name'
+      | 'nameNormalized'
+      | 'variant'
+      | 'flags'
+      | 'note'
+      | 'categoryId'
+      | 'storeId'
+      | 'fieldTimes'
     >
   >,
 ): Promise<void> {
@@ -1434,6 +1442,7 @@ export async function renameCatalogUsage(
       count: target.count + source.count,
       categoryId: target.categoryId ?? source.categoryId,
       icon: target.icon ?? source.icon,
+      storeId: target.storeId ?? source.storeId,
       lastQuantity: newer.lastQuantity,
       lastUnit: newer.lastUnit,
       lastCount: newer.lastCount,
@@ -1460,6 +1469,7 @@ export async function patchCatalogUsage(
   patch: {
     categoryId?: string | null | undefined;
     icon?: string | null | undefined;
+    storeId?: string | null | undefined;
     clearVariants?: boolean | undefined;
     clearLastUsed?: boolean | undefined;
   },
@@ -1476,6 +1486,7 @@ export async function patchCatalogUsage(
     .set({
       categoryId: patch.categoryId === undefined ? existing.categoryId : patch.categoryId,
       icon: patch.icon === undefined ? existing.icon : patch.icon,
+      storeId: patch.storeId === undefined ? existing.storeId : patch.storeId,
       variants: clearVariants ? null : existing.variants,
       lastVariant: clearVariants || clearLastUsed ? null : existing.lastVariant,
       lastQuantity: clearLastUsed ? null : existing.lastQuantity,
@@ -1577,6 +1588,29 @@ export async function setCatalogUsageCategory(
   await db
     .update(t.catalogUsage)
     .set({ categoryId })
+    .where(
+      and(
+        eq(t.catalogUsage.householdId, householdId),
+        eq(t.catalogUsage.nameNormalized, nameNormalized),
+      ),
+    );
+}
+
+/**
+ * Remembers the store an item is always bought at (null forgets it). Only
+ * explicit "always buy here" choices land here — adds and check-offs never
+ * learn a store, so a preference is never guessed behind the user's back.
+ */
+export async function setCatalogUsageStore(
+  database: Database,
+  householdId: string,
+  nameNormalized: string,
+  storeId: string | null,
+): Promise<void> {
+  const { db, t } = unwrap(database);
+  await db
+    .update(t.catalogUsage)
+    .set({ storeId })
     .where(
       and(
         eq(t.catalogUsage.householdId, householdId),

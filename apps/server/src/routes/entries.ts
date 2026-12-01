@@ -15,12 +15,14 @@ import {
   getListEntry,
   getListHouseholdId,
   isCategoryLinkedToList,
+  isStoreLinkedToList,
   recordCatalogNote,
   recordCatalogVariant,
   recordPurchaseEvent,
   removePurchaseEventForEntry,
   setCatalogUsageCategory,
   setCatalogUsageIcon,
+  setCatalogUsageStore,
   setEntryChecked,
   updateListEntry,
 } from '../db/repositories.js';
@@ -47,6 +49,8 @@ const addBody = {
     variant: { type: 'string', maxLength: 64 },
     note: { type: 'string', maxLength: 500 },
     categoryId: { type: 'string', maxLength: 64 },
+    /** Absent = the item's remembered store; null = explicitly any store. */
+    storeId: { type: ['string', 'null'], maxLength: 64 },
   },
   additionalProperties: false,
 } as const;
@@ -63,6 +67,10 @@ const patchBody = {
     flags: { type: 'string', maxLength: 128 },
     note: { type: 'string', maxLength: 500 },
     categoryId: { type: 'string', maxLength: 64 },
+    /** '' = any store. */
+    storeId: { type: 'string', maxLength: 64 },
+    /** Also remember the entry's store on the household item ("always buy here"). */
+    rememberStore: { type: 'boolean' },
     /** Household item icon ('' = back to the catalogue match), not an entry field. */
     icon: { type: 'string', maxLength: ICON_ID_MAX_LENGTH },
   },
@@ -99,9 +107,13 @@ interface AddInput {
   variant?: string;
   note?: string;
   categoryId?: string;
+  storeId?: string | null;
 }
 
-interface PatchInput extends Partial<AddInput> {
+interface PatchInput extends Partial<Omit<AddInput, 'storeId'>> {
+  /** '' = any store. */
+  storeId?: string;
+  rememberStore?: boolean;
   /** Comma list of fixed shopping flags; '' clears them. */
   flags?: string;
   /** Household item icon ('' = back to the catalogue match), not an entry field. */
@@ -183,11 +195,24 @@ export function entryRoutes(
         ) {
           return reply.code(400).send({ error: 'invalid_category' });
         }
+        const rawStoreId = request.body.storeId;
+        const storeId =
+          rawStoreId === undefined ? undefined : rawStoreId === null ? null : rawStoreId.trim();
+        if (
+          typeof storeId === 'string' &&
+          (storeId === '' || !(await isStoreLinkedToList(database, request.params.id, storeId)))
+        ) {
+          return reply.code(400).send({ error: 'invalid_store' });
+        }
         const { entry, merged } = await addItemToList(
           database,
           request.params.id,
           auth.id,
-          { ...request.body, categoryId: categoryId ?? null },
+          {
+            ...request.body,
+            categoryId: categoryId ?? null,
+            ...(storeId === undefined ? {} : { storeId }),
+          },
           'manual',
           catalog,
         );
@@ -219,8 +244,19 @@ export function entryRoutes(
         if (resolved?.entry === undefined) return reply;
         let entry = resolved.entry;
 
-        const { name, variant, flags, note, quantity, unit, count, categoryId, icon } =
-          request.body;
+        const {
+          name,
+          variant,
+          flags,
+          note,
+          quantity,
+          unit,
+          count,
+          categoryId,
+          storeId,
+          rememberStore,
+          icon,
+        } = request.body;
         if (icon !== undefined && icon.trim() !== '' && !isValidIconId(icon.trim())) {
           return reply.code(400).send({ error: 'invalid_icon' });
         }
@@ -236,6 +272,17 @@ export function entryRoutes(
             return reply.code(400).send({ error: 'invalid_category' });
           }
           editedFields.push('categoryId');
+        }
+        if (storeId !== undefined) {
+          const trimmed = storeId.trim();
+          if (trimmed === '') {
+            patch.storeId = null;
+          } else if (await isStoreLinkedToList(database, entry.listId, trimmed)) {
+            patch.storeId = trimmed;
+          } else {
+            return reply.code(400).send({ error: 'invalid_store' });
+          }
+          editedFields.push('storeId');
         }
         if (name !== undefined) {
           patch.name = name.trim().replace(/\s+/g, ' ');
@@ -281,10 +328,20 @@ export function entryRoutes(
           patch.categoryId !== undefined ||
           appliedVariant !== undefined ||
           appliedNote !== undefined ||
-          icon !== undefined
+          icon !== undefined ||
+          rememberStore === true
         ) {
           const householdId = await getListHouseholdId(database, entry.listId);
           if (householdId !== undefined) {
+            if (rememberStore === true) {
+              // Explicit "always buy here": the only way a store preference is learned.
+              await setCatalogUsageStore(
+                database,
+                householdId,
+                entry.nameNormalized,
+                entry.storeId,
+              );
+            }
             if (icon !== undefined) {
               // The icon lives on the household's item, so it shows
               // everywhere and survives re-adds (#43).
@@ -352,6 +409,7 @@ export function entryRoutes(
                 name: resolved.entry.name,
                 quantities: JSON.stringify(view.quantities),
                 checkedById: auth.id,
+                storeId: resolved.list.defaultStoreId,
                 boughtAt: state.checkedAt,
               });
             }

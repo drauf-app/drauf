@@ -7,7 +7,8 @@ import {
   patchCatalogItem,
 } from '../api/catalog-admin';
 import { fetchCategories } from '../api/lists';
-import type { Category } from '../api/types';
+import { fetchStores } from '../api/stores';
+import type { Category, StoreWithOrder } from '../api/types';
 import { IconPicker } from '../components/IconPicker';
 import { ItemIcon } from '../components/ItemIcon';
 import { useT } from '../i18n';
@@ -26,6 +27,7 @@ export function CatalogItemsPage() {
   const [items, setItems] = useState<AdminCatalogItem[]>();
   const [total, setTotal] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [stores, setStores] = useState<StoreWithOrder[]>([]);
   const [q, setQ] = useState('');
   const [customOnly, setCustomOnly] = useState(false);
   const [editing, setEditing] = useState<{ nameNormalized: string; name: string; icon: string }>();
@@ -36,6 +38,12 @@ export function CatalogItemsPage() {
     fetchCategories()
       .then((result) => {
         if (!cancelled) setCategories(result);
+      })
+      .catch(() => {});
+    // Tolerant: without stores the editor simply has no store column.
+    fetchStores()
+      .then((result) => {
+        if (!cancelled) setStores(result);
       })
       .catch(() => {});
     return () => {
@@ -217,6 +225,24 @@ export function CatalogItemsPage() {
             </option>
           ))}
         </select>
+        {stores.length > 0 && (
+          <select
+            aria-label={`${t.catalogItems.store}: ${item.name}`}
+            value={item.storeId ?? ''}
+            onChange={(event) =>
+              apply(item.nameNormalized, {
+                storeId: event.target.value === '' ? null : event.target.value,
+              })
+            }
+          >
+            <option value="">{t.catalogItems.anyStore}</option>
+            {stores.map((store) => (
+              <option key={store.id} value={store.id}>
+                {store.name}
+              </option>
+            ))}
+          </select>
+        )}
         <button
           type="button"
           className="icon-button"

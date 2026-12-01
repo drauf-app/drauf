@@ -282,6 +282,8 @@ export const catalogUsage = sqliteTable(
     variants: text('variants'),
     /** Icon picked by the household; overrides the catalogue matcher. */
     icon: text('icon'),
+    /** Preferred store, set explicitly ("always buy here"); stamped onto new entries. */
+    storeId: text('store_id').references(() => stores.id, { onDelete: 'set null' }),
     /** When the optional LLM was asked for a category — never ask twice. */
     categoryAskedAt: integer('category_asked_at', { mode: 'timestamp_ms' }),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
@@ -309,6 +311,8 @@ export const purchaseEvents = sqliteTable(
     /** JSON snapshot of the merged quantity groups at check-off. */
     quantities: text('quantities'),
     checkedById: text('checked_by_id').references(() => users.id, { onDelete: 'set null' }),
+    /** The list's selected store at check-off; a snapshot, no FK (like entryId). */
+    storeId: text('store_id'),
     boughtAt: integer('bought_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (t) => [
@@ -333,6 +337,8 @@ export const listEntries = sqliteTable(
     flags: text('flags'),
     note: text('note'),
     categoryId: text('category_id').references(() => categories.id, { onDelete: 'set null' }),
+    /** Where to buy it; null = any store. Stamped from the item's preference on add. */
+    storeId: text('store_id').references(() => stores.id, { onDelete: 'set null' }),
     /** JSON object of per-field last-write times (epoch ms) for sync LWW. */
     fieldTimes: text('field_times'),
     checkedAt: integer('checked_at', { mode: 'timestamp_ms' }),

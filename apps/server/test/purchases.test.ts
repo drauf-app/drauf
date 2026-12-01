@@ -81,6 +81,7 @@ describe('purchase statistics (#87)', () => {
       timesBought: 0,
       lastBoughtAt: null,
       medianIntervalDays: null,
+      preferredStoreId: null,
     });
 
     await toggle(entry, 'check');

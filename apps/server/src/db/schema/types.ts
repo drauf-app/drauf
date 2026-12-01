@@ -124,6 +124,8 @@ export interface PurchaseEvent {
   name: string;
   quantities: string | null;
   checkedById: string | null;
+  /** The list's selected store at check-off; null = none selected. */
+  storeId: string | null;
   boughtAt: Date;
 }
 
@@ -170,6 +172,8 @@ export interface CatalogUsage {
   variants: string | null;
   /** Icon picked by the household; overrides the catalogue matcher. */
   icon: string | null;
+  /** Preferred store, set explicitly; stamped onto new entries of this item. */
+  storeId: string | null;
   /** When the optional LLM was asked for a category — never ask twice. */
   categoryAskedAt: Date | null;
   updatedAt: Date;
@@ -194,6 +198,8 @@ export interface ListEntry {
   flags: string | null;
   note: string | null;
   categoryId: string | null;
+  /** Where to buy it; null = any store (shown in every store view). */
+  storeId: string | null;
   /** JSON object of per-field last-write times (epoch ms) for sync LWW. */
   fieldTimes: string | null;
   checkedAt: Date | null;

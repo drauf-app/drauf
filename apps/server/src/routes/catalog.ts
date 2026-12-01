@@ -4,6 +4,7 @@ import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import type { AuthGuards, AuthUser } from '../auth/guard.js';
 import type { Database } from '../db/index.js';
 import {
+  getCatalogUsage,
   listCategories,
   listPurchaseTimes,
   parseVariants,
@@ -43,6 +44,8 @@ export interface Suggestion {
   lastUnit?: string | null;
   lastVariant?: string | null;
   lastNote?: string | null;
+  /** The store this household always buys the item at; null = any. */
+  preferredStoreId?: string | null;
 }
 
 function requireAuthUser(reply: FastifyReply, authUser: AuthUser | undefined): AuthUser {
@@ -107,6 +110,7 @@ export function catalogRoutes(
             lastUnit: row.lastUnit,
             lastVariant: row.lastVariant,
             lastNote: row.lastNote,
+            preferredStoreId: row.storeId,
           });
         }
 
@@ -153,9 +157,14 @@ export function catalogRoutes(
         }
         const nameNormalized = normalizeItemName(request.query.name);
         if (nameNormalized === '') {
-          return purchaseStats([]);
+          return { ...purchaseStats([]), preferredStoreId: null };
         }
-        return purchaseStats(await listPurchaseTimes(database, household.id, nameNormalized));
+        const usage = await getCatalogUsage(database, household.id, nameNormalized);
+        return {
+          ...purchaseStats(await listPurchaseTimes(database, household.id, nameNormalized)),
+          // The entry editor's "always buy here" default depends on it.
+          preferredStoreId: usage?.storeId ?? null,
+        };
       },
     );
   };

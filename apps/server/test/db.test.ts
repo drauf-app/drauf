@@ -203,6 +203,7 @@ function suite(getDb: () => Database) {
       variant: null,
       note: null,
       categoryId: null,
+      storeId: null,
     });
     await createEntryPortion(database, {
       entryId: entry.id,

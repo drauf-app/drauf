@@ -13,6 +13,7 @@ function entry(id: string, overrides: Partial<EntryView> = {}): EntryView {
     flags: null,
     note: null,
     categoryId: null,
+    storeId: null,
     fieldTimes: null,
     checkedAt: null,
     checkedById: null,

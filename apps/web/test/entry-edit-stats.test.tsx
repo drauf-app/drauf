@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import type { EntryView } from '../src/api/types';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import type { EntryView, StoreWithOrder } from '../src/api/types';
 import { EntryEditForm } from '../src/components/EntryEditForm';
 import { fakeResponse, stubFetch } from './fake-fetch';
 
@@ -13,6 +14,7 @@ const ENTRY: EntryView = {
   flags: null,
   note: null,
   categoryId: null,
+  storeId: null,
   fieldTimes: null,
   checkedAt: null,
   checkedById: null,
@@ -101,5 +103,82 @@ describe('EntryEditForm purchase line (#87)', () => {
     );
     renderForm();
     expect(await screen.findByText('Noch nie gekauft')).toBeTruthy();
+  });
+});
+
+const STORES: StoreWithOrder[] = [
+  {
+    id: 'rewe',
+    householdId: 'h1',
+    name: 'Rewe',
+    createdAt: '',
+    categoryOrder: [],
+    excludedCategoryIds: [],
+  },
+  {
+    id: 'kaufland',
+    householdId: 'h1',
+    name: 'Kaufland',
+    createdAt: '',
+    categoryOrder: [],
+    excludedCategoryIds: [],
+  },
+];
+
+function stubStats(preferredStoreId: string | null) {
+  stubFetch((url) =>
+    url.startsWith('/api/catalog/stats')
+      ? fakeResponse(200, {
+          timesBought: 0,
+          lastBoughtAt: null,
+          medianIntervalDays: null,
+          preferredStoreId,
+        })
+      : undefined,
+  );
+}
+
+describe('EntryEditForm store preference', () => {
+  async function pickStore(name: string, entry: EntryView = ENTRY) {
+    const onSave = vi.fn();
+    render(
+      <EntryEditForm
+        entry={entry}
+        categories={[]}
+        stores={STORES}
+        onSave={onSave}
+        onCancel={() => {}}
+      />,
+    );
+    // Wait for the stats (and with them the preference) to arrive.
+    await screen.findByText('Noch nie gekauft');
+    await userEvent.selectOptions(screen.getByLabelText('Laden'), name);
+    return onSave;
+  }
+
+  it('remembers the first store picked for an item by default', async () => {
+    stubStats(null);
+    const onSave = await pickStore('Rewe');
+    expect((screen.getByLabelText('Für dieses Produkt merken') as HTMLInputElement).checked).toBe(
+      true,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(onSave).toHaveBeenCalledWith({ storeId: 'rewe', rememberStore: true });
+  });
+
+  it('treats a different store as a one-off when a preference exists', async () => {
+    stubStats('rewe');
+    const onSave = await pickStore('Kaufland', { ...ENTRY, storeId: 'rewe' });
+    expect((screen.getByLabelText('Für dieses Produkt merken') as HTMLInputElement).checked).toBe(
+      false,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(onSave).toHaveBeenCalledWith({ storeId: 'kaufland' });
+  });
+
+  it('hides the remember option when it would change nothing', async () => {
+    stubStats('rewe');
+    await pickStore('Rewe');
+    expect(screen.queryByLabelText('Für dieses Produkt merken')).toBeNull();
   });
 });

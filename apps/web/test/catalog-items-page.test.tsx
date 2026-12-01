@@ -25,6 +25,7 @@ const TOMATEN: AdminCatalogItem = {
   categoryId: 'c1',
   icon: null,
   variants: ['passiert'],
+  storeId: null,
   custom: true,
   updatedAt: '2026-11-26T10:00:00Z',
 };
@@ -36,6 +37,7 @@ const TOMTAEN: AdminCatalogItem = {
   categoryId: null,
   icon: null,
   variants: [],
+  storeId: null,
   custom: true,
   updatedAt: '2026-11-25T10:00:00Z',
 };

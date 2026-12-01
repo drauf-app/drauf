@@ -1920,7 +1920,8 @@ button:disabled {
   margin: 0;
 }
 
-.category-group.excluded h2 {
+.category-group.excluded h2,
+.category-group.elsewhere h2 {
   opacity: 0.75;
 }
 
@@ -2311,6 +2312,29 @@ button:disabled {
   font-size: 0.7rem;
   color: var(--text-muted);
   border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 0.4rem;
+  white-space: nowrap;
+}
+
+/* "Für dieses Produkt merken" under the store picker. */
+.entry-edit .entry-edit-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.entry-edit-check input {
+  padding: 0;
+  width: auto;
+}
+
+/* Store the entry is bound to, when it is not the selected one. */
+.entry-store {
+  margin-left: 0.4rem;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
   border-radius: 999px;
   padding: 0 0.4rem;
   white-space: nowrap;
