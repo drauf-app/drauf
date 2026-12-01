@@ -263,6 +263,9 @@ importers:
       '@drauf/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      lean-qr:
+        specifier: 2.7.4
+        version: 2.7.4
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -1749,6 +1752,10 @@ packages:
   json5@2.2.3:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
     engines: {node: '>=6'}
+    hasBin: true
+
+  lean-qr@2.7.4:
+    resolution: {integrity: sha512-tlMPFfqhAAZN7+j/djRSvl/2+AYT2+7RRuyq8bvcbV8gMiENiscquQ9WTfCSyeEdxsVaEB+tU7e9nFZC63BFnQ==}
     hasBin: true
 
   light-my-request@6.8.0:
@@ -3478,6 +3485,8 @@ snapshots:
   json-schema-traverse@1.0.0: {}
 
   json5@2.2.3: {}
+
+  lean-qr@2.7.4: {}
 
   light-my-request@6.8.0:
     dependencies:

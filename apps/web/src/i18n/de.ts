@@ -226,6 +226,26 @@ export const de = {
     catalogIntro:
       'Eigene und gelernte Artikel ansehen, korrigieren oder entfernen – sie steuern die Vorschläge beim Hinzufügen.',
     catalogLink: 'Artikel verwalten',
+    remoteSection: 'Fernzugriff (iOS-App)',
+    remoteDisabled:
+      'Nicht konfiguriert. Aktivierung über die Umgebungsvariablen REMOTE_ENABLED & Co., siehe docs/remote.md.',
+    remoteRelay: 'Signaling-Relay',
+    remoteRelayConnected: 'verbunden',
+    remoteRelayConnecting: 'verbindet …',
+    remoteNoDevices: 'Noch keine gekoppelten Geräte.',
+    remoteConnected: 'gerade verbunden',
+    remoteNeverSeen: 'noch nie verbunden',
+    remoteLastSeen: 'zuletzt gesehen:',
+    remoteDeviceName: 'Gerätename, z. B. „Christians iPhone“',
+    remotePairAction: 'Gerät koppeln',
+    remoteScanHint: 'QR-Code jetzt mit der iOS-App scannen.',
+    remoteQrAlt: 'Kopplungs-QR-Code',
+    remoteQrOnce:
+      'Der Code enthält den Schlüssel für dieses Gerät und wird nur einmal angezeigt. Zum erneuten Koppeln Gerät entfernen und neu anlegen.',
+    remoteQrDone: 'Fertig',
+    remoteRevoke: 'Entfernen',
+    remoteRevokeConfirm:
+      'Dieses Gerät entfernen? Es verliert sofort den Fernzugriff und muss zum erneuten Koppeln wieder zu Hause sein.',
     updatesSection: 'Version & Updates',
     versionLabel: 'Version',
     updatesToggle: 'Täglich automatisch auf Updates prüfen (fragt github.com an)',
