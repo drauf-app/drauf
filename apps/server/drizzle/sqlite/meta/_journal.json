@@ -183,6 +183,13 @@
       "when": 1795951633418,
       "tag": "0025_fluffy_toro",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1796116336203,
+      "tag": "0026_clammy_lester",
+      "breakpoints": true
     }
   ]
 }

@@ -24,6 +24,7 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     version: 'dev',
     commit: undefined,
     updateCheck: undefined,
+    remote: undefined,
     ...overrides,
   };
 }

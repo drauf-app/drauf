@@ -34,6 +34,26 @@ export type CategorizeConfig =
       modelFromEnv: boolean;
     };
 
+/** Standard WebRTC ICE server entry, as handed to peers and pairing payloads. */
+export interface IceServer {
+  urls: string[];
+  username?: string;
+  credential?: string;
+}
+
+/**
+ * Remote access for the iOS app (#142). Present only when REMOTE_ENABLED=true;
+ * the whole feature is dormant otherwise.
+ */
+export interface RemoteConfig {
+  /** WebSocket URL of the signaling relay, e.g. wss://relay.example/v1. */
+  signalUrl: string;
+  /** Static ICE servers, included in pairing payloads (STUN by default). */
+  iceServers: IceServer[];
+  /** Mints short-lived TURN credentials on demand; undefined = STUN only. */
+  cloudflareTurn: { keyId: string; apiToken: string } | undefined;
+}
+
 export interface Config {
   host: string;
   port: number;
@@ -61,6 +81,8 @@ export interface Config {
   commit: string | undefined;
   /** Env pin for the update-check setting; undefined = admin-controlled. */
   updateCheck: boolean | undefined;
+  /** Remote access for the iOS app (#142); undefined = off (the default). */
+  remote: RemoteConfig | undefined;
 }
 
 interface Env {
@@ -89,6 +111,11 @@ interface Env {
   DRAUF_VERSION: string;
   DRAUF_COMMIT?: string;
   UPDATE_CHECK_ENABLED?: boolean;
+  REMOTE_ENABLED: boolean;
+  REMOTE_SIGNAL_URL?: string;
+  REMOTE_ICE_SERVERS?: string;
+  REMOTE_TURN_CF_KEY_ID?: string;
+  REMOTE_TURN_CF_API_TOKEN?: string;
 }
 
 const schema = {
@@ -120,6 +147,11 @@ const schema = {
     DRAUF_VERSION: { type: 'string', default: 'dev' },
     DRAUF_COMMIT: { type: 'string' },
     UPDATE_CHECK_ENABLED: { type: 'boolean' },
+    REMOTE_ENABLED: { type: 'boolean', default: false },
+    REMOTE_SIGNAL_URL: { type: 'string' },
+    REMOTE_ICE_SERVERS: { type: 'string' },
+    REMOTE_TURN_CF_KEY_ID: { type: 'string' },
+    REMOTE_TURN_CF_API_TOKEN: { type: 'string' },
   },
 } as const;
 
@@ -187,6 +219,67 @@ function resolveCategorize(env: Env): CategorizeConfig | undefined {
   };
 }
 
+const DEFAULT_ICE_SERVERS: IceServer[] = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
+
+function parseIceServers(raw: string): IceServer[] {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new Error('REMOTE_ICE_SERVERS must be valid JSON');
+  }
+  if (!Array.isArray(value)) {
+    throw new Error('REMOTE_ICE_SERVERS must be a JSON array of {urls, username?, credential?}');
+  }
+  return value.map((entry) => {
+    const record = entry as Record<string, unknown>;
+    const urls = Array.isArray(record.urls)
+      ? record.urls
+      : typeof record.urls === 'string'
+        ? [record.urls]
+        : undefined;
+    if (urls === undefined || !urls.every((url) => typeof url === 'string')) {
+      throw new Error('REMOTE_ICE_SERVERS entries need a "urls" string or string array');
+    }
+    const server: IceServer = { urls: urls as string[] };
+    if (typeof record.username === 'string') {
+      server.username = record.username;
+    }
+    if (typeof record.credential === 'string') {
+      server.credential = record.credential;
+    }
+    return server;
+  });
+}
+
+function resolveRemote(env: Env): RemoteConfig | undefined {
+  if (!env.REMOTE_ENABLED) {
+    return undefined;
+  }
+  if (env.REMOTE_SIGNAL_URL === undefined) {
+    throw new Error('REMOTE_SIGNAL_URL is required when REMOTE_ENABLED=true');
+  }
+  requireUrl(env.REMOTE_SIGNAL_URL, 'REMOTE_SIGNAL_URL');
+  const protocol = new URL(env.REMOTE_SIGNAL_URL).protocol;
+  if (protocol !== 'ws:' && protocol !== 'wss:') {
+    throw new Error('REMOTE_SIGNAL_URL must be a ws:// or wss:// URL');
+  }
+  if ((env.REMOTE_TURN_CF_KEY_ID === undefined) !== (env.REMOTE_TURN_CF_API_TOKEN === undefined)) {
+    throw new Error('REMOTE_TURN_CF_KEY_ID and REMOTE_TURN_CF_API_TOKEN must be set together');
+  }
+  return {
+    signalUrl: env.REMOTE_SIGNAL_URL,
+    iceServers:
+      env.REMOTE_ICE_SERVERS === undefined
+        ? DEFAULT_ICE_SERVERS
+        : parseIceServers(env.REMOTE_ICE_SERVERS),
+    cloudflareTurn:
+      env.REMOTE_TURN_CF_KEY_ID === undefined || env.REMOTE_TURN_CF_API_TOKEN === undefined
+        ? undefined
+        : { keyId: env.REMOTE_TURN_CF_KEY_ID, apiToken: env.REMOTE_TURN_CF_API_TOKEN },
+  };
+}
+
 function resolveDatabase(url: string | undefined, dataDir: string): DatabaseConfig {
   if (url === undefined || url === '') {
     return { dialect: 'sqlite', file: join(dataDir, 'drauf.db') };
@@ -241,5 +334,6 @@ export function loadConfig(data: NodeJS.ProcessEnv = process.env): Config {
     version: env.DRAUF_VERSION.replace(/^v/, ''),
     commit: env.DRAUF_COMMIT === '' ? undefined : env.DRAUF_COMMIT,
     updateCheck: env.UPDATE_CHECK_ENABLED,
+    remote: resolveRemote(env),
   };
 }

@@ -394,3 +394,29 @@ export const loginCodes = pgTable('login_codes', {
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
   expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
 });
+
+/**
+ * Single-row Ed25519 identity for remote access (#142). The instance id the
+ * signaling relay knows is derived from the public key, so the row must
+ * survive restarts; it is created lazily on first remote use.
+ */
+export const remoteInstance = pgTable('remote_instance', {
+  /** Always 1; the table holds exactly one row. */
+  id: integer('id').primaryKey(),
+  /** Base64 SPKI DER. */
+  publicKey: text('public_key').notNull(),
+  /** Base64 PKCS#8 DER. Access to this value equals owning the instance id. */
+  privateKey: text('private_key').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
+});
+
+/** A paired iOS device for remote access (#142). */
+export const remoteDevices = pgTable('remote_devices', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  /** Per-device pre-shared key (base64url, 32 bytes): revoking one device never rotates another. */
+  psk: text('psk').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),
+  /** Updated when a signaling handshake for this device succeeds. */
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true, mode: 'date' }),
+});
