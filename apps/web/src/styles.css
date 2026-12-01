@@ -1920,7 +1920,8 @@ button:disabled {
   margin: 0;
 }
 
-.category-group.excluded h2 {
+.category-group.excluded h2,
+.category-group.elsewhere h2 {
   opacity: 0.75;
 }
 
@@ -2316,6 +2317,29 @@ button:disabled {
   white-space: nowrap;
 }
 
+/* "Für dieses Produkt merken" under the store picker. */
+.entry-edit .entry-edit-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.entry-edit-check input {
+  padding: 0;
+  width: auto;
+}
+
+/* Store the entry is bound to, when it is not the selected one. */
+.entry-store {
+  margin-left: 0.4rem;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  padding: 0 0.4rem;
+  white-space: nowrap;
+}
+
 .entry-edit-actions .danger {
   margin-left: auto;
   color: var(--error);
@@ -2618,6 +2642,40 @@ button:disabled {
     color: #fbbf24;
     border-color: #fbbf24;
   }
+}
+
+/* Where to buy it: its own row, set apart from the amount/variety chips. */
+.chip-stores {
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.chip-store-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* Short-lived offer after a one-off store tap: "Nur dieses Mal · Merken". */
+.store-once-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.1rem 0.15rem 0.1rem 0.6rem;
+}
+
+.store-once-pill button {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  cursor: pointer;
 }
 
 .details-toggle {

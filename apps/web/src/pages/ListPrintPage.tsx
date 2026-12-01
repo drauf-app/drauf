@@ -167,9 +167,11 @@ export function ListPrintPage() {
     categories,
     selectedStore?.categoryOrder,
     selectedStore?.excludedCategoryIds,
+    selectedStore?.id,
   );
-  const carriedGroups = groups.filter((group) => group.excluded !== true);
+  const carriedGroups = groups.filter((group) => group.excluded !== true && !group.elsewhere);
   const excludedGroups = groups.filter((group) => group.excluded === true);
+  const elsewhereGroups = groups.filter((group) => group.elsewhere === true);
   const recent = recentEntries(entries);
   const openCount = groups.reduce((sum, group) => sum + group.entries.length, 0);
   const columnCount =
@@ -267,6 +269,13 @@ export function ListPrintPage() {
         <section className="print-excluded">
           <h2 className="print-excluded-heading">{t.list.notInStore}</h2>
           {excludedGroups.map(renderGroup)}
+        </section>
+      )}
+
+      {elsewhereGroups.length > 0 && (
+        <section className="print-excluded">
+          <h2 className="print-excluded-heading">{t.list.otherStores}</h2>
+          {elsewhereGroups.map(renderGroup)}
         </section>
       )}
 

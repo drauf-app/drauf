@@ -92,6 +92,8 @@ function localEntryView(listId: string, input: AddEntryInput): EntryView {
     flags: null,
     note: input.note ?? null,
     categoryId: input.categoryId ?? null,
+    // The server stamps the item's remembered store on replay.
+    storeId: null,
     fieldTimes: null,
     checkedAt: null,
     checkedById: null,
@@ -131,6 +133,7 @@ function patchEntryLocally(entry: EntryView, patch: PatchEntryInput): EntryView 
     ...(patch.flags === undefined ? {} : { flags: cleared(patch.flags) ?? null }),
     ...(patch.note === undefined ? {} : { note: cleared(patch.note) ?? null }),
     ...(patch.categoryId === undefined ? {} : { categoryId: cleared(patch.categoryId) ?? null }),
+    ...(patch.storeId === undefined ? {} : { storeId: cleared(patch.storeId) ?? null }),
     ...(patch.icon === undefined ? {} : { icon: cleared(patch.icon) ?? null }),
     ...(hasAmount ? { quantities: localQuantities(patch) } : {}),
   };
@@ -138,12 +141,14 @@ function patchEntryLocally(entry: EntryView, patch: PatchEntryInput): EntryView 
 
 interface EntryRowProps {
   entry: EntryView;
+  /** The entry's store, when it is bound to one other than the selected store. */
+  storeName?: string | undefined;
   onToggle: (entry: EntryView) => void;
   onDelete: (entry: EntryView) => void;
   onEdit: (entry: EntryView) => void;
 }
 
-function EntryRow({ entry, onToggle, onDelete, onEdit }: EntryRowProps) {
+function EntryRow({ entry, storeName, onToggle, onDelete, onEdit }: EntryRowProps) {
   const t = useT();
   const checked = entry.checkedAt !== null;
   const quantities = formatQuantities(entry.quantities);
@@ -171,6 +176,7 @@ function EntryRow({ entry, onToggle, onDelete, onEdit }: EntryRowProps) {
             {neededBy !== undefined && (
               <span className="entry-needed">{neededByLabel(neededBy)}</span>
             )}
+            {storeName !== undefined && <span className="entry-store">{storeName}</span>}
           </span>
           {entry.note !== null && <span className="entry-note">{entry.note}</span>}
           {entry.categorizing === true && entry.categoryId === null && (
@@ -192,7 +198,7 @@ function EntryRow({ entry, onToggle, onDelete, onEdit }: EntryRowProps) {
 }
 
 /** Tile variant of an entry: tap checks off, corner buttons edit/delete. */
-function EntryTile({ entry, onToggle, onDelete, onEdit }: EntryRowProps) {
+function EntryTile({ entry, storeName, onToggle, onDelete, onEdit }: EntryRowProps) {
   const t = useT();
   const checked = entry.checkedAt !== null;
   const quantities = formatQuantities(entry.quantities);
@@ -201,6 +207,7 @@ function EntryTile({ entry, onToggle, onDelete, onEdit }: EntryRowProps) {
     quantities,
     entry.variant ?? '',
     neededBy === undefined ? '' : neededByLabel(neededBy),
+    storeName ?? '',
   ]
     .filter((part) => part !== '')
     .join(' · ');
@@ -609,10 +616,13 @@ export function ListPage() {
     categories,
     selectedStore?.categoryOrder,
     selectedStore?.excludedCategoryIds,
+    selectedStore?.id,
   );
-  const carriedGroups = groups.filter((group) => group.excluded !== true);
+  const carriedGroups = groups.filter((group) => group.excluded !== true && !group.elsewhere);
   const excludedGroups = groups.filter((group) => group.excluded === true);
+  const elsewhereGroups = groups.filter((group) => group.elsewhere === true);
   const recent = recentEntries(entries);
+  const storeNames = new Map(stores.map((store) => [store.id, store.name]));
 
   function renderEntry(entry: EntryView) {
     if (entry.id === editingId) {
@@ -621,6 +631,7 @@ export function ListPage() {
           <EntryEditForm
             entry={entry}
             categories={categories}
+            stores={stores}
             onSave={(fields) => handleEditSave(entry, fields)}
             onCancel={() => setEditingId(undefined)}
             onDelete={() => {
@@ -632,10 +643,17 @@ export function ListPage() {
       );
     }
     const Renderer = listView === 'tiles' ? EntryTile : EntryRow;
+    // Bound to the selected store is the expected case; only a different
+    // (or, without a selection, any) store is worth a chip.
+    const storeName =
+      entry.storeId != null && entry.storeId !== selectedStore?.id
+        ? storeNames.get(entry.storeId)
+        : undefined;
     return (
       <Renderer
         key={entry.id}
         entry={entry}
+        storeName={storeName}
         onToggle={handleToggle}
         onDelete={handleDelete}
         onEdit={(target) => setEditingId(target.id)}
@@ -844,24 +862,33 @@ export function ListPage() {
         </div>
       ))}
 
-      {excludedGroups.length > 0 && (
-        <section className="excluded-block">
-          {/* The grouping carries the doubt; the entries stay fully usable. */}
-          <h2 className="excluded-heading">{t.list.notInStore}</h2>
-          {excludedGroups.map((group) => (
-            <div key={group.category?.id ?? 'uncategorized'} className="category-group excluded">
-              <h2>
-                {group.category?.icon != null && (
-                  <>
-                    <ItemIcon icon={group.category.icon} />{' '}
-                  </>
-                )}
-                {group.category?.name ?? t.list.uncategorized}
-              </h2>
-              <ul className={entriesClass}>{group.entries.map(renderEntry)}</ul>
-            </div>
-          ))}
-        </section>
+      {[
+        { key: 'excluded', heading: t.list.notInStore, items: excludedGroups },
+        { key: 'elsewhere', heading: t.list.otherStores, items: elsewhereGroups },
+      ].map(
+        (block) =>
+          block.items.length > 0 && (
+            <section key={block.key} className="excluded-block">
+              {/* The grouping carries the doubt; the entries stay fully usable. */}
+              <h2 className="excluded-heading">{block.heading}</h2>
+              {block.items.map((group) => (
+                <div
+                  key={group.category?.id ?? 'uncategorized'}
+                  className={`category-group ${block.key}`}
+                >
+                  <h2>
+                    {group.category?.icon != null && (
+                      <>
+                        <ItemIcon icon={group.category.icon} />{' '}
+                      </>
+                    )}
+                    {group.category?.name ?? t.list.uncategorized}
+                  </h2>
+                  <ul className={entriesClass}>{group.entries.map(renderEntry)}</ul>
+                </div>
+              ))}
+            </section>
+          ),
       )}
 
       {recent.length > 0 && (
@@ -874,7 +901,7 @@ export function ListPage() {
         </details>
       )}
 
-      <QuickAdd entries={entries} onAdd={handleAdd} onPatch={setFields} />
+      <QuickAdd entries={entries} onAdd={handleAdd} onPatch={setFields} stores={stores} />
     </section>
   );
 }

@@ -8,6 +8,8 @@ export interface AdminCatalogItem {
   categoryId: string | null;
   /** Effective icon: the household's pick, else the catalogue match. */
   icon: string | null;
+  /** Preferred store ("always buy here"); null = any. */
+  storeId: string | null;
   variants: string[];
   /** True when the base catalogue does not know this name. */
   custom: boolean;
@@ -24,6 +26,8 @@ export interface AdminCatalogItemPatch {
   categoryId?: string | null;
   /** '' clears the picked icon back to the catalogue match. */
   icon?: string;
+  /** null forgets the preferred store. */
+  storeId?: string | null;
   clearVariants?: boolean;
   clearLastUsed?: boolean;
 }

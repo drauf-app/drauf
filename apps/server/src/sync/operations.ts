@@ -10,6 +10,7 @@ import {
   getListHouseholdId,
   isCategoryLinkedToList,
   isOperationApplied,
+  isStoreLinkedToList,
   listPortionsForEntries,
   markOperationApplied,
   recordCatalogNote,
@@ -17,6 +18,7 @@ import {
   recordPurchaseEvent,
   removePurchaseEventForEntry,
   setCatalogUsageIcon,
+  setCatalogUsageStore,
   setEntryChecked,
   updateEntryPortion,
   updateListEntry,
@@ -153,6 +155,11 @@ async function applyAdd(ctx: Context, data: Record<string, unknown>): Promise<Sy
   if (categoryId !== null && !(await isCategoryLinkedToList(ctx.database, listId, categoryId))) {
     throw new OperationError('invalid_category');
   }
+  // Absent = the item's remembered store; null or '' = explicitly any store.
+  const storeId = data.storeId === null ? null : optionalString(data.storeId, 64);
+  if (typeof storeId === 'string' && !(await isStoreLinkedToList(ctx.database, listId, storeId))) {
+    throw new OperationError('invalid_store');
+  }
   const unit = optionalString(data.unit, 32);
   const count = optionalCount(data.count);
   const variant = optionalString(data.variant, 64);
@@ -169,6 +176,7 @@ async function applyAdd(ctx: Context, data: Record<string, unknown>): Promise<Sy
       ...(variant == null ? {} : { variant }),
       ...(note == null ? {} : { note }),
       categoryId,
+      ...(storeId === undefined ? {} : { storeId }),
     },
     'manual',
     ctx.catalog,
@@ -208,6 +216,7 @@ async function applySetFields(ctx: Context, data: Record<string, unknown>): Prom
     ['flags', 128],
     ['note', 500],
     ['categoryId', 64],
+    ['storeId', 64],
   ] as const;
   for (const [field, maxLength] of scalarFields) {
     const value = optionalString(input[field], maxLength);
@@ -229,6 +238,11 @@ async function applySetFields(ctx: Context, data: Record<string, unknown>): Prom
         throw new OperationError('invalid_category');
       }
       patch.categoryId = value;
+    } else if (field === 'storeId') {
+      if (value !== null && !(await isStoreLinkedToList(ctx.database, entry.listId, value))) {
+        throw new OperationError('invalid_store');
+      }
+      patch.storeId = value;
     } else if (field === 'flags') {
       if (
         value !== null &&
@@ -288,12 +302,30 @@ async function applySetFields(ctx: Context, data: Record<string, unknown>): Prom
     }
   }
 
-  if (stamped.length === 0 && !iconApplied) {
+  // "Always buy here" lives on the household item like the icon: no clock,
+  // it remembers whatever store the entry ends up with after this op.
+  if (input.rememberStore !== undefined && typeof input.rememberStore !== 'boolean') {
+    throw new OperationError('invalid_payload');
+  }
+  const rememberStore = input.rememberStore === true;
+
+  if (stamped.length === 0 && !iconApplied && !rememberStore) {
     return { id: '', status: lost ? 'conflict' : 'rejected', entryId: entry.id };
   }
   if (stamped.length > 0) {
     patch.fieldTimes = stampFieldTimes(entry.fieldTimes, stamped, ctx.effectiveTime);
     await updateListEntry(ctx.database, entry.id, patch);
+  }
+  if (rememberStore) {
+    const householdId = await getListHouseholdId(ctx.database, entry.listId);
+    if (householdId !== undefined) {
+      await setCatalogUsageStore(
+        ctx.database,
+        householdId,
+        entry.nameNormalized,
+        patch.storeId === undefined ? entry.storeId : patch.storeId,
+      );
+    }
   }
   if (typeof patch.variant === 'string' || typeof patch.note === 'string') {
     // Applied variants and notes feed the suggestions, also on offline replay.
@@ -324,6 +356,7 @@ async function applyCheck(ctx: Context, data: Record<string, unknown>): Promise<
   const householdId = await getListHouseholdId(ctx.database, entry.listId);
   if (householdId !== undefined) {
     const view = await getEntryView(ctx.database, { ...entry, ...state }, ctx.catalog);
+    const list = await getListForMember(ctx.database, entry.listId, ctx.userId);
     await recordPurchaseEvent(ctx.database, {
       householdId,
       listId: entry.listId,
@@ -332,6 +365,7 @@ async function applyCheck(ctx: Context, data: Record<string, unknown>): Promise<
       name: entry.name,
       quantities: JSON.stringify(view.quantities),
       checkedById: ctx.userId,
+      storeId: list?.defaultStoreId ?? null,
       boughtAt: state.checkedAt,
     });
   }

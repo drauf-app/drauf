@@ -31,6 +31,7 @@ function entry(id: string, overrides: Partial<EntryView> = {}): EntryView {
     flags: null,
     note: null,
     categoryId: null,
+    storeId: null,
     fieldTimes: null,
     checkedAt: null,
     checkedById: null,
@@ -108,6 +109,52 @@ describe('groupEntries', () => {
         (group) => group.excluded !== true,
       ),
     ).toBe(true);
+  });
+
+  it('partitions entries bound to other stores, never hiding any', () => {
+    const categories = [category('c1', 'Obst & Gemüse', 0), category('c2', 'Tiefkühl', 5)];
+    const entries = [
+      entry('apfel', { categoryId: 'c1' }),
+      entry('hack', { categoryId: 'c1', storeId: 'rewe' }),
+      entry('tofu', { categoryId: 'c1', storeId: 'kaufland' }),
+      entry('pizza', { categoryId: 'c2', storeId: 'kaufland' }),
+      entry('kerze', { storeId: 'kaufland' }),
+    ];
+    const groups = groupEntries(entries, categories, undefined, undefined, 'rewe');
+    expect(
+      groups.map((group) => [
+        group.category?.id,
+        group.elsewhere === true,
+        group.entries.map((item) => item.id),
+      ]),
+    ).toEqual([
+      // Unbound and Rewe-bound items up top, in category order.
+      ['c1', false, ['apfel', 'hack']],
+      // Kaufland items trail, still grouped by category.
+      ['c1', true, ['tofu']],
+      ['c2', true, ['pizza']],
+      [undefined, true, ['kerze']],
+    ]);
+
+    // Without a selected store every entry stays in its category.
+    const flat = groupEntries(entries, categories);
+    expect(flat.some((group) => group.elsewhere === true)).toBe(false);
+    expect(flat.flatMap((group) => group.entries)).toHaveLength(5);
+  });
+
+  it('keeps entries bound to the selected store up top in a category it does not carry', () => {
+    const categories = [category('c1', 'Obst & Gemüse', 0), category('c2', 'Drogerie', 5)];
+    const entries = [
+      entry('shampoo', { categoryId: 'c2', storeId: 'rewe' }),
+      entry('zahnpasta', { categoryId: 'c2' }),
+    ];
+    const groups = groupEntries(entries, categories, undefined, ['c2'], 'rewe');
+    expect(
+      groups.map((group) => [group.excluded === true, group.entries.map((item) => item.id)]),
+    ).toEqual([
+      [false, ['shampoo']],
+      [true, ['zahnpasta']],
+    ]);
   });
 });
 

@@ -21,6 +21,10 @@ export interface PatchEntryInput {
   flags?: string;
   note?: string;
   categoryId?: string;
+  /** '' = any store. */
+  storeId?: string;
+  /** Also remember the entry's store on the household item ("always buy here"). */
+  rememberStore?: boolean;
   /** Household item icon; '' goes back to the catalogue match. */
   icon?: string;
 }
@@ -117,6 +121,8 @@ export interface ItemPurchaseStats {
   timesBought: number;
   lastBoughtAt: string | null;
   medianIntervalDays: number | null;
+  /** The item's remembered store; absent on servers before the preference existed. */
+  preferredStoreId?: string | null;
 }
 
 export function fetchItemStats(name: string): Promise<ItemPurchaseStats> {

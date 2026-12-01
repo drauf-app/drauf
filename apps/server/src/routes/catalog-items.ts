@@ -5,6 +5,7 @@ import type { AuthGuards } from '../auth/guard.js';
 import type { Database } from '../db/index.js';
 import {
   deleteCatalogUsage,
+  getStore,
   listCatalogUsage,
   listCategories,
   parseVariants,
@@ -46,6 +47,8 @@ const patchBody = {
     categoryId: { type: ['string', 'null'], maxLength: 64 },
     /** '' clears the picked icon back to the catalogue match. */
     icon: { type: 'string', maxLength: ICON_ID_MAX_LENGTH },
+    /** null forgets the preferred store. */
+    storeId: { type: ['string', 'null'], maxLength: 64 },
     clearVariants: { type: 'boolean' },
     clearLastUsed: { type: 'boolean' },
   },
@@ -56,6 +59,7 @@ interface PatchInput {
   name?: string;
   categoryId?: string | null;
   icon?: string;
+  storeId?: string | null;
   clearVariants?: boolean;
   clearLastUsed?: boolean;
 }
@@ -68,6 +72,8 @@ export interface AdminCatalogItem {
   categoryId: string | null;
   /** Effective icon: the household's pick, else the catalogue match. */
   icon: string | null;
+  /** Preferred store ("always buy here"); null = any. */
+  storeId: string | null;
   variants: string[];
   /** True when the base catalogue does not know this name. */
   custom: boolean;
@@ -82,6 +88,7 @@ function toAdminItem(row: CatalogUsage, index: CatalogIndex): AdminCatalogItem {
     count: row.count,
     categoryId: row.categoryId,
     icon: row.icon ?? catalogItem?.icon ?? null,
+    storeId: row.storeId,
     variants: parseVariants(row.variants),
     custom: catalogItem === undefined,
     updatedAt: row.updatedAt.toISOString(),
@@ -145,6 +152,12 @@ export function catalogItemRoutes(
             return reply.code(400).send({ error: 'invalid_category' });
           }
         }
+        if (
+          typeof body.storeId === 'string' &&
+          (await getStore(database, householdId, body.storeId)) === undefined
+        ) {
+          return reply.code(400).send({ error: 'invalid_store' });
+        }
         if (body.icon !== undefined && body.icon !== '' && !isValidIconId(body.icon)) {
           return reply.code(400).send({ error: 'invalid_icon' });
         }
@@ -157,6 +170,7 @@ export function catalogItemRoutes(
         let row = await patchCatalogUsage(database, householdId, request.params.nameNormalized, {
           categoryId: body.categoryId,
           icon: body.icon === undefined ? undefined : body.icon === '' ? null : body.icon,
+          storeId: body.storeId,
           clearVariants: body.clearVariants,
           clearLastUsed: body.clearLastUsed,
         });

@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { AddEntryInput, PatchEntryInput } from '../api/lists';
 import { fetchSuggestions } from '../api/lists';
-import type { EntryView, Suggestion } from '../api/types';
+import type { EntryView, StoreWithOrder, Suggestion } from '../api/types';
 import { useT } from '../i18n';
 import {
   amountReplacePatch,
@@ -32,6 +32,8 @@ import { ItemIcon } from './ItemIcon';
 
 const SUGGEST_DEBOUNCE_MS = 150;
 const DETAILS_PATCH_DEBOUNCE_MS = 500;
+/** How long the "Nur dieses Mal · Merken" pill stays offered. */
+export const STORE_HINT_MS = 6000;
 
 interface QuickAddProps {
   /** Current entries; the details view reflects the live entry state. */
@@ -39,6 +41,83 @@ interface QuickAddProps {
   /** Adds and returns the (possibly merged or local) entry, or undefined on failure. */
   onAdd: (input: AddEntryInput) => Promise<EntryView | undefined>;
   onPatch: (entryId: string, fields: PatchEntryInput) => void;
+  /** Household stores; the store chip row only shows when there are any. */
+  stores?: StoreWithOrder[];
+}
+
+/**
+ * One chip per store: tapping sets where to buy the entry, tapping the active
+ * one clears it. Same remember rule as the entry editor: an item that had no
+ * store when it was added learns the chosen one (corrections within the
+ * drawer re-learn), an item that already had one only changes this entry.
+ */
+function StoreChipRow({
+  entry,
+  stores,
+  initialPreference,
+  onPatch,
+}: {
+  entry: EntryView;
+  stores: StoreWithOrder[];
+  /** The item's remembered store when the drawer opened; null = none. */
+  initialPreference: string | null;
+  onPatch: QuickAddProps['onPatch'];
+}) {
+  const t = useT();
+  const remembers = initialPreference === null;
+  // 'remembered' = this tap trained the item; 'once' = a one-off, offering
+  // the short-lived "Merken" action; undefined = nothing to say.
+  const [hint, setHint] = useState<'remembered' | 'once'>();
+  const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(hideTimer.current), []);
+
+  function show(next: 'remembered' | 'once'): void {
+    setHint(next);
+    clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setHint(undefined), STORE_HINT_MS);
+  }
+
+  function tap(storeId: string): void {
+    const next = entry.storeId === storeId ? '' : storeId;
+    onPatch(entry.id, { storeId: next, ...(remembers ? { rememberStore: true } : {}) });
+    show(remembers ? 'remembered' : 'once');
+  }
+
+  function rememberNow(): void {
+    // The store is sent along so an in-flight chip patch can never make the
+    // server remember the previous store; '' forgets the preference.
+    onPatch(entry.id, { storeId: entry.storeId ?? '', rememberStore: true });
+    show('remembered');
+  }
+
+  return (
+    <div className="chip-group chip-stores">
+      {stores.map((store) => (
+        <button
+          key={store.id}
+          type="button"
+          className={entry.storeId === store.id ? 'chip chip-store active' : 'chip chip-store'}
+          aria-pressed={entry.storeId === store.id}
+          onClick={() => tap(store.id)}
+        >
+          {store.name}
+        </button>
+      ))}
+      {hint === 'remembered' && (
+        <span className="chip-store-hint" role="status">
+          {t.quickAdd.storeRemembered}
+        </span>
+      )}
+      {hint === 'once' && (
+        <span className="store-once-pill" role="status">
+          {t.quickAdd.storeOnce}
+          <button type="button" onClick={rememberNow}>
+            {t.quickAdd.storeRemember}
+          </button>
+        </span>
+      )}
+    </div>
+  );
 }
 
 function ChipRow({
@@ -131,14 +210,22 @@ function CustomVariantChip({ onApply }: { onApply: (text: string) => void }) {
 function DetailsView({
   entry,
   suggestion,
+  stores,
   onPatch,
 }: {
   entry: EntryView;
   suggestion: Suggestion | undefined;
+  stores: StoreWithOrder[];
   onPatch: QuickAddProps['onPatch'];
 }) {
   const t = useT();
   const groups = buildChipGroups(suggestion);
+  // A plain add stamps the item's remembered store, so the freshly added
+  // entry's store stands in where no suggestion says it (free text). A
+  // catalogue suggestion has no household row, hence no preference.
+  const [initialPreference] = useState<string | null>(() =>
+    suggestion === undefined ? entry.storeId : (suggestion.preferredStoreId ?? null),
+  );
   // undefined = the text field is closed; otherwise it is the source of truth.
   const [raw, setRaw] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -272,6 +359,14 @@ function DetailsView({
       <ChipRow chips={groups.varieties} isActive={isActive} onTap={chipTap}>
         {raw === undefined && <CustomVariantChip onApply={applyCustom} />}
       </ChipRow>
+      {stores.length > 0 && (
+        <StoreChipRow
+          entry={entry}
+          stores={stores}
+          initialPreference={initialPreference}
+          onPatch={onPatch}
+        />
+      )}
       <div className="chip-group chip-flags">
         {ENTRY_FLAGS.map((flag) => (
           <button
@@ -294,7 +389,7 @@ function DetailsView({
  * its details, whose chips adjust the entry in place. The input stays ready
  * for the next article the whole time.
  */
-export function QuickAdd({ entries, onAdd, onPatch }: QuickAddProps) {
+export function QuickAdd({ entries, onAdd, onPatch, stores = [] }: QuickAddProps) {
   const t = useT();
   const [value, setValue] = useState('');
   const [open, setOpen] = useState(false);
@@ -456,6 +551,7 @@ export function QuickAdd({ entries, onAdd, onPatch }: QuickAddProps) {
             key={detailsEntry.id}
             entry={detailsEntry}
             suggestion={details?.suggestion}
+            stores={stores}
             onPatch={onPatch}
           />
         )}

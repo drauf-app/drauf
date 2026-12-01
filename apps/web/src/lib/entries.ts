@@ -6,6 +6,21 @@ export interface CategoryGroup {
   entries: EntryView[];
   /** True when the selected store does not carry this category (#115). */
   excluded?: boolean;
+  /** True when these entries are meant to be bought at another store. */
+  elsewhere?: boolean;
+}
+
+function byCategoryId(entries: EntryView[]): Map<string | null, EntryView[]> {
+  const map = new Map<string | null, EntryView[]>();
+  for (const entry of entries) {
+    const group = map.get(entry.categoryId);
+    if (group === undefined) {
+      map.set(entry.categoryId, [entry]);
+    } else {
+      group.push(entry);
+    }
+  }
+  return map;
 }
 
 /** Household order, or the selected store's aisle order with the rest after. */
@@ -26,42 +41,55 @@ function orderedCategories(categories: Category[], storeOrder: string[] | undefi
  * last. Within a group insertion order (createdAt) is kept. Categories the
  * selected store does not carry trail the list flagged `excluded` (#115) —
  * the items never disappear, they are just probably bought elsewhere.
+ *
+ * With a selected store, entries bound to a different store trail
+ * everything flagged `elsewhere` — partitioned, never hidden. Entries bound
+ * to the selected store stay up top even in a category it does not carry:
+ * the explicit choice beats the category-level guess.
  */
 export function groupEntries(
   entries: EntryView[],
   categories: Category[],
   storeOrder?: string[],
   excludedCategoryIds?: string[],
+  selectedStoreId?: string,
 ): CategoryGroup[] {
   const excluded = new Set(excludedCategoryIds ?? []);
   const open = entries.filter((entry) => entry.checkedAt === null);
-  const byCategory = new Map<string | null, EntryView[]>();
-  for (const entry of open) {
-    const group = byCategory.get(entry.categoryId);
-    if (group === undefined) {
-      byCategory.set(entry.categoryId, [entry]);
-    } else {
-      group.push(entry);
-    }
-  }
+  const isElsewhere = (entry: EntryView) =>
+    selectedStoreId !== undefined && entry.storeId != null && entry.storeId !== selectedStoreId;
+  const here = byCategoryId(open.filter((entry) => !isElsewhere(entry)));
+  const away = byCategoryId(open.filter(isElsewhere));
+
   const groups: CategoryGroup[] = [];
   const trailing: CategoryGroup[] = [];
+  const elsewhere: CategoryGroup[] = [];
   for (const category of orderedCategories(categories, storeOrder)) {
-    const grouped = byCategory.get(category.id);
-    if (grouped === undefined) {
-      continue;
+    const grouped = here.get(category.id);
+    if (grouped !== undefined) {
+      if (excluded.has(category.id)) {
+        const bound = grouped.filter((entry) => entry.storeId === selectedStoreId);
+        const unbound = grouped.filter((entry) => entry.storeId !== selectedStoreId);
+        if (bound.length > 0) groups.push({ category, entries: bound });
+        if (unbound.length > 0) trailing.push({ category, entries: unbound, excluded: true });
+      } else {
+        groups.push({ category, entries: grouped });
+      }
     }
-    if (excluded.has(category.id)) {
-      trailing.push({ category, entries: grouped, excluded: true });
-    } else {
-      groups.push({ category, entries: grouped });
+    const awayGrouped = away.get(category.id);
+    if (awayGrouped !== undefined) {
+      elsewhere.push({ category, entries: awayGrouped, elsewhere: true });
     }
   }
-  const uncategorized = byCategory.get(null);
+  const uncategorized = here.get(null);
   if (uncategorized !== undefined) {
     groups.push({ category: undefined, entries: uncategorized });
   }
-  return [...groups, ...trailing];
+  const awayUncategorized = away.get(null);
+  if (awayUncategorized !== undefined) {
+    elsewhere.push({ category: undefined, entries: awayUncategorized, elsewhere: true });
+  }
+  return [...groups, ...trailing, ...elsewhere];
 }
 
 /** The soonest needed-by date among an entry's recipe portions (#117). */

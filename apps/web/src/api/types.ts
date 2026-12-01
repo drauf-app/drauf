@@ -85,6 +85,8 @@ export interface EntryView {
   flags: string | null;
   note: string | null;
   categoryId: string | null;
+  /** Where to buy it; null = any store. */
+  storeId: string | null;
   fieldTimes: string | null;
   checkedAt: string | null;
   checkedById: string | null;
@@ -114,6 +116,8 @@ export interface Suggestion {
   lastCount?: number | null;
   lastVariant?: string | null;
   lastNote?: string | null;
+  /** The store this household always buys the item at; null = any. */
+  preferredStoreId?: string | null;
 }
 
 export interface StoreWithOrder {

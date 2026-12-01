@@ -99,6 +99,8 @@ export interface AddItemInput {
   note?: string;
   /** Validated against the list's households by the caller. */
   categoryId?: string | null;
+  /** Validated by the caller; absent = the item's remembered store, if any. */
+  storeId?: string | null;
 }
 
 export interface AddItemResult {
@@ -158,16 +160,23 @@ export async function addItemToList(
   if (categoryId === null && householdId !== undefined) {
     categoryId = await guessCategoryId(database, householdId, input.name, nameNormalized, catalog);
   }
+  // Stamped at add time, not resolved at read: changing the preference later
+  // only affects future adds, and offline replays stay deterministic.
+  let storeId = input.storeId ?? null;
+  if (input.storeId === undefined && householdId !== undefined) {
+    storeId = (await getCatalogUsage(database, householdId, nameNormalized))?.storeId ?? null;
+  }
   const existing = await findMergeableEntry(database, listId, nameNormalized, variant);
   let entry: ListEntry;
   let merged: boolean;
   if (existing !== undefined) {
     merged = true;
     entry = existing;
-    // Like the note, a category is adopted on merge only when none is set yet.
+    // Like the note, category and store are adopted on merge only when unset.
     const patch = {
       ...(note !== null && existing.note === null ? { note } : {}),
       ...(categoryId !== null && existing.categoryId === null ? { categoryId } : {}),
+      ...(storeId !== null && existing.storeId === null ? { storeId } : {}),
     };
     if (Object.keys(patch).length > 0) {
       await updateListEntry(database, existing.id, patch);
@@ -182,6 +191,7 @@ export async function addItemToList(
       variant,
       note,
       categoryId,
+      storeId,
     });
   }
 
@@ -277,9 +287,11 @@ export async function moveEntryToList(
   await movePortionsToEntry(database, entry.id, target.id);
   const sourceTimes = parseFieldTimes(entry.fieldTimes);
   const targetTimes = parseFieldTimes(target.fieldTimes);
-  const patch: Partial<Pick<ListEntry, 'flags' | 'note' | 'categoryId' | 'fieldTimes'>> = {};
+  const patch: Partial<
+    Pick<ListEntry, 'flags' | 'note' | 'categoryId' | 'storeId' | 'fieldTimes'>
+  > = {};
   const times = { ...targetTimes };
-  for (const field of ['flags', 'note', 'categoryId'] as const) {
+  for (const field of ['flags', 'note', 'categoryId', 'storeId'] as const) {
     const value = entry[field];
     if (value === null || value === target[field]) {
       continue;

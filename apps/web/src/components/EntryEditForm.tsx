@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { fetchItemStats, type ItemPurchaseStats, type PatchEntryInput } from '../api/lists';
-import type { Category, EntryPortion, EntryView } from '../api/types';
+import type { Category, EntryPortion, EntryView, StoreWithOrder } from '../api/types';
 import { type Messages, useT } from '../i18n';
 import { formatQuantities } from '../lib/entries';
 import { IconPicker } from './IconPicker';
@@ -53,6 +53,8 @@ function purchaseLine(t: Messages, stats: ItemPurchaseStats): string {
 interface EntryEditFormProps {
   entry: EntryView;
   categories: Category[];
+  /** Household stores; the store picker only shows when there are any. */
+  stores?: StoreWithOrder[];
   onSave: (fields: PatchEntryInput) => void;
   onCancel: () => void;
   /** Deleting lives here: a deliberate two-step instead of a tiny row icon. */
@@ -67,6 +69,7 @@ interface EntryEditFormProps {
 export function EntryEditForm({
   entry,
   categories,
+  stores = [],
   onSave,
   onCancel,
   onDelete,
@@ -84,9 +87,22 @@ export function EntryEditForm({
   const [variant, setVariant] = useState(entry.variant ?? '');
   const [note, setNote] = useState(entry.note ?? '');
   const [categoryId, setCategoryId] = useState(entry.categoryId ?? '');
+  // '' = any store.
+  const [storeId, setStoreId] = useState(entry.storeId ?? '');
+  /** undefined = untouched, the default below applies. */
+  const [rememberChoice, setRememberChoice] = useState<boolean>();
   // '' = automatic (whatever the catalogue matcher resolves).
   const [icon, setIcon] = useState(entry.icon ?? '');
   const [stats, setStats] = useState<ItemPurchaseStats>();
+
+  // The item's remembered store; undefined while unknown (loading, old server).
+  const preferredStoreId =
+    stats?.preferredStoreId === undefined ? undefined : (stats.preferredStoreId ?? '');
+  // Remembering only matters when it would change the preference.
+  const canRemember = stores.length > 0 && storeId !== (preferredStoreId ?? entry.storeId ?? '');
+  // The first assignment trains the item; with a preference in place a
+  // different store is a one-off ("this time somewhere else").
+  const remember = rememberChoice ?? preferredStoreId === '';
 
   useEffect(() => {
     let cancelled = false;
@@ -117,6 +133,12 @@ export function EntryEditForm({
     }
     if (categoryId !== (entry.categoryId ?? '')) {
       fields.categoryId = categoryId;
+    }
+    if (storeId !== (entry.storeId ?? '')) {
+      fields.storeId = storeId; // '' = any store
+    }
+    if (canRemember && remember) {
+      fields.rememberStore = true;
     }
     if (icon !== (entry.icon ?? '')) {
       fields.icon = icon; // '' = back to the catalogue match
@@ -225,6 +247,29 @@ export function EntryEditForm({
           ))}
         </select>
       </label>
+      {stores.length > 0 && (
+        <label>
+          {t.list.edit.store}
+          <select value={storeId} onChange={(event) => setStoreId(event.target.value)}>
+            <option value="">{t.list.edit.anyStore}</option>
+            {stores.map((store) => (
+              <option key={store.id} value={store.id}>
+                {store.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {canRemember && (
+        <label className="entry-edit-wide entry-edit-check">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(event) => setRememberChoice(event.target.checked)}
+          />
+          {t.list.edit.rememberStore}
+        </label>
+      )}
       <label className="entry-edit-wide">
         {t.list.edit.note}
         <input
