@@ -79,24 +79,29 @@ export function oidcRoutes(
       },
     );
 
-    app.get('/callback', async (request, reply) => {
-      if (service === undefined || config.publicUrl === undefined) {
-        return reply.code(404).send({ error: 'oidc_disabled' });
-      }
-      const currentUrl = new URL(request.url, config.publicUrl);
-      try {
-        const { clientRedirect, loginCode } = await service.handleCallback(database, currentUrl);
-        return reply.redirect(appendLoginCode(clientRedirect, loginCode));
-      } catch (err) {
-        request.log.warn({ err }, 'oidc callback failed');
-        if (err instanceof OidcError && err.code === 'invalid_state') {
-          return reply.code(400).send({ error: err.code });
+    // Same budget as the login start: every callback follows one redirect there.
+    app.get(
+      '/callback',
+      { config: { rateLimit: { max: 30, timeWindow: 60_000 } } },
+      async (request, reply) => {
+        if (service === undefined || config.publicUrl === undefined) {
+          return reply.code(404).send({ error: 'oidc_disabled' });
         }
-        return reply
-          .code(502)
-          .send({ error: err instanceof OidcError ? err.code : 'exchange_failed' });
-      }
-    });
+        const currentUrl = new URL(request.url, config.publicUrl);
+        try {
+          const { clientRedirect, loginCode } = await service.handleCallback(database, currentUrl);
+          return reply.redirect(appendLoginCode(clientRedirect, loginCode));
+        } catch (err) {
+          request.log.warn({ err }, 'oidc callback failed');
+          if (err instanceof OidcError && err.code === 'invalid_state') {
+            return reply.code(400).send({ error: err.code });
+          }
+          return reply
+            .code(502)
+            .send({ error: err instanceof OidcError ? err.code : 'exchange_failed' });
+        }
+      },
+    );
 
     app.post<{ Body: ExchangeInput }>(
       '/exchange',

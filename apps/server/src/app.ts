@@ -9,7 +9,7 @@ import { createOidcService } from './auth/oidc.js';
 import { createAvatarService } from './avatars/service.js';
 import { type Categorizer, createCategorizer } from './categorize/index.js';
 import { createCategorizeService } from './categorize/service.js';
-import type { Config } from './config.js';
+import type { Config, TrustProxy } from './config.js';
 import type { Database } from './db/index.js';
 import { createIconsService } from './icons/service.js';
 import { fetchGuarded } from './import/fetch.js';
@@ -54,12 +54,29 @@ export interface BuildAppOptions {
   turnFetch?: typeof fetch;
 }
 
+/**
+ * A hop count trusts that many proxies from our side. Fastify supports it,
+ * but its typings omit the numeric form, so it goes in as the equivalent
+ * function.
+ */
+function fastifyTrustProxy(
+  value: TrustProxy,
+): boolean | string[] | ((address: string, hop: number) => boolean) {
+  return typeof value === 'number' ? (_address, hop) => hop < value : value;
+}
+
 export async function buildApp(
   config: Config,
   database: Database,
   options: BuildAppOptions = {},
 ): Promise<FastifyInstance> {
   const app = fastify({
+    // Behind a proxy or tunnel, request.ip must be the real client: rate
+    // limits and the login lockout key on it (#140).
+    trustProxy: fastifyTrustProxy(config.trustProxy),
+    // Fastify's default, stated so it survives framework changes; routes
+    // with smaller needs (icon upload, WebSocket frames) set their own.
+    bodyLimit: 1024 * 1024,
     logger: {
       level: config.logLevel,
       // Secrets must never end up in logs; request bodies are not logged at all.
@@ -68,6 +85,22 @@ export async function buildApp(
         censor: '[redacted]',
       },
     },
+  });
+
+  // Baseline headers on every response, API included (#140). Routes with
+  // stricter values (icon and avatar files) set their own, which win.
+  app.addHook('onSend', async (request, reply) => {
+    if (!reply.hasHeader('x-content-type-options')) {
+      reply.header('x-content-type-options', 'nosniff');
+    }
+    if (!reply.hasHeader('referrer-policy')) {
+      reply.header('referrer-policy', 'no-referrer');
+    }
+    // request.protocol honours X-Forwarded-Proto only with trustProxy on.
+    // No includeSubDomains: other services on sibling hosts are not ours to pin.
+    if (request.protocol === 'https') {
+      reply.header('strict-transport-security', 'max-age=15552000');
+    }
   });
 
   // Registered without global rules; routes opt in via their config.rateLimit.

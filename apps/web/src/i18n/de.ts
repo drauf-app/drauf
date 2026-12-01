@@ -35,6 +35,8 @@ export const de = {
       errors: {
         invalid_password: 'Das aktuelle Passwort ist falsch.',
         password_too_short: 'Das neue Passwort ist zu kurz (mindestens 10 Zeichen).',
+        local_login_disabled:
+          'Die Anmeldung mit Passwort ist auf dieser Instanz abgeschaltet, daher lässt es sich nicht ändern.',
       },
     },
     tokens: {

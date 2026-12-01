@@ -43,7 +43,9 @@ docker compose exec drauf node dist/cli/create-user.js --admin alice
 ```
 
 The app listens on port 3000; put the reverse proxy of your choice in front
-for TLS. Data lives in the `/data` volume (SQLite) unless `DATABASE_URL`
+for TLS and set `TRUST_PROXY` so the server sees real client addresses (see
+[docs/exposing.md](docs/exposing.md) before making an instance reachable
+from the internet). Data lives in the `/data` volume (SQLite) unless `DATABASE_URL`
 points at PostgreSQL — the compose example documents all variables, and
 migrations run automatically on startup. Back up the volume or database dump
 together with the JSON export from the web app's Läden page.

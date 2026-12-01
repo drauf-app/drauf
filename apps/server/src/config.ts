@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { join } from 'node:path';
 import { envSchema } from 'env-schema';
 
@@ -83,7 +84,15 @@ export interface Config {
   updateCheck: boolean | undefined;
   /** Remote access for the iOS app (#142); undefined = off (the default). */
   remote: RemoteConfig | undefined;
+  /**
+   * Which proxies may set X-Forwarded-For/-Proto (#140): false (default,
+   * direct connections), true (any, e.g. a tunnel), a hop count, or a list
+   * of addresses/CIDRs. Rate limits and lockout key on the real client IP.
+   */
+  trustProxy: TrustProxy;
 }
+
+export type TrustProxy = boolean | number | string[];
 
 interface Env {
   HOST: string;
@@ -116,6 +125,7 @@ interface Env {
   REMOTE_ICE_SERVERS?: string;
   REMOTE_TURN_CF_KEY_ID?: string;
   REMOTE_TURN_CF_API_TOKEN?: string;
+  TRUST_PROXY?: string;
 }
 
 const schema = {
@@ -152,6 +162,7 @@ const schema = {
     REMOTE_ICE_SERVERS: { type: 'string' },
     REMOTE_TURN_CF_KEY_ID: { type: 'string' },
     REMOTE_TURN_CF_API_TOKEN: { type: 'string' },
+    TRUST_PROXY: { type: 'string' },
   },
 } as const;
 
@@ -280,6 +291,53 @@ function resolveRemote(env: Env): RemoteConfig | undefined {
   };
 }
 
+/** proxy-addr's named ranges, accepted alongside addresses and CIDRs. */
+const PROXY_RANGE_NAMES = new Set(['loopback', 'linklocal', 'uniquelocal']);
+
+function isProxyAddress(entry: string): boolean {
+  if (PROXY_RANGE_NAMES.has(entry)) {
+    return true;
+  }
+  const [address = '', bits, ...rest] = entry.split('/');
+  const family = isIP(address);
+  if (family === 0 || rest.length > 0) {
+    return false;
+  }
+  if (bits === undefined) {
+    return true;
+  }
+  const prefix = Number(bits);
+  return /^\d+$/.test(bits) && prefix <= (family === 4 ? 32 : 128);
+}
+
+export function parseTrustProxy(value: string | undefined): TrustProxy {
+  const raw = value?.trim() ?? '';
+  if (raw === '' || raw === 'false') {
+    return false;
+  }
+  if (raw === 'true') {
+    return true;
+  }
+  if (/^\d+$/.test(raw)) {
+    const hops = Number(raw);
+    if (hops < 1) {
+      throw new Error('TRUST_PROXY hop count must be at least 1 (use false to turn it off)');
+    }
+    return hops;
+  }
+  const entries = raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '');
+  const invalid = entries.filter((entry) => !isProxyAddress(entry));
+  if (invalid.length > 0) {
+    throw new Error(
+      `TRUST_PROXY must be true, false, a hop count or a comma-separated list of addresses/CIDRs (invalid: ${invalid.join(', ')})`,
+    );
+  }
+  return entries;
+}
+
 function resolveDatabase(url: string | undefined, dataDir: string): DatabaseConfig {
   if (url === undefined || url === '') {
     return { dialect: 'sqlite', file: join(dataDir, 'drauf.db') };
@@ -335,5 +393,6 @@ export function loadConfig(data: NodeJS.ProcessEnv = process.env): Config {
     commit: env.DRAUF_COMMIT === '' ? undefined : env.DRAUF_COMMIT,
     updateCheck: env.UPDATE_CHECK_ENABLED,
     remote: resolveRemote(env),
+    trustProxy: parseTrustProxy(env.TRUST_PROXY),
   };
 }

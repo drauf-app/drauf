@@ -43,8 +43,9 @@ export async function registerWebApp(app: FastifyInstance, webDir: string): Prom
     },
   });
 
+  // nosniff, referrer-policy and HSTS come from the app-wide hook (#140).
   app.addHook('onSend', async (request, reply) => {
-    // Instance icon files (#71) and avatars (#98) set their own stricter headers.
+    // Instance icon files (#71) and avatars (#98) set their own stricter CSP.
     if (
       !request.url.startsWith('/api/') &&
       !request.url.startsWith('/icons/') &&
@@ -52,8 +53,6 @@ export async function registerWebApp(app: FastifyInstance, webDir: string): Prom
       request.url !== '/healthz'
     ) {
       reply.header('content-security-policy', CONTENT_SECURITY_POLICY);
-      reply.header('x-content-type-options', 'nosniff');
-      reply.header('referrer-policy', 'no-referrer');
     }
   });
 

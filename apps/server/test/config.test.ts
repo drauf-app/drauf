@@ -23,7 +23,26 @@ describe('loadConfig', () => {
       version: 'dev',
       commit: undefined,
       updateCheck: undefined,
+      trustProxy: false,
     });
+  });
+
+  it('parses TRUST_PROXY as a flag, a hop count or an address list (#140)', () => {
+    const trustProxy = (value: string) =>
+      loadConfig({ ...BASE_ENV, TRUST_PROXY: value }).trustProxy;
+    expect(trustProxy('false')).toBe(false);
+    expect(trustProxy('')).toBe(false);
+    expect(trustProxy('true')).toBe(true);
+    expect(trustProxy('2')).toBe(2);
+    expect(trustProxy('172.18.0.0/16, 10.0.0.1, loopback')).toEqual([
+      '172.18.0.0/16',
+      '10.0.0.1',
+      'loopback',
+    ]);
+    expect(trustProxy('fd00::/8')).toEqual(['fd00::/8']);
+    expect(() => trustProxy('0')).toThrow(/at least 1/);
+    expect(() => trustProxy('yes')).toThrow(/invalid: yes/);
+    expect(() => trustProxy('10.0.0.0/33')).toThrow(/invalid: 10.0.0.0\/33/);
   });
 
   it('reads values from the environment', () => {
