@@ -19,6 +19,11 @@ services:
       AUTH_SECRET: "change-me-change-me-change-me-change-me"
       # Set to "false" for OIDC-only installs.
       # AUTH_LOCAL_ENABLED: "true"
+      # Behind a reverse proxy or tunnel: which proxies may report the client
+      # address. Without it, rate limits and the login lockout see only the
+      # proxy. "true", a hop count like "1", or addresses/CIDRs; see
+      # docs/exposing.md.
+      # TRUST_PROXY: "172.18.0.0/16"
       # Sign-in via any OIDC provider (authorization code + PKCE):
       # PUBLIC_URL: "https://drauf.example"
       # OIDC_ISSUER: "https://id.example"

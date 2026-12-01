@@ -5,9 +5,9 @@ import {
   getRefreshTokenByHash,
   getUserById,
   getUserByUsername,
-  updateUserLoginState,
 } from '../db/repositories.js';
 import type { User } from '../db/schema/types.js';
+import type { LoginThrottle } from './login-throttle.js';
 import { verifyAgainstDummy, verifyPassword } from './passwords.js';
 import {
   generateRefreshToken,
@@ -16,8 +16,7 @@ import {
   signAccessToken,
 } from './tokens.js';
 
-export const MAX_FAILED_LOGINS = 5;
-export const LOCK_DURATION_MS = 15 * 60 * 1000;
+export { LOCK_DURATION_MS, MAX_FAILED_LOGINS } from './login-throttle.js';
 
 export interface TokenPair {
   accessToken: string;
@@ -45,35 +44,35 @@ export async function issueTokens(
   return { accessToken, refreshToken };
 }
 
+/**
+ * Local login. Failures lock out the (client IP, username) pair, never the
+ * account itself (#140): see login-throttle.ts.
+ */
 export async function login(
   database: Database,
   secret: string,
+  throttle: LoginThrottle,
+  clientIp: string,
   input: { username: string; password: string; deviceName?: string },
 ): Promise<LoginResult> {
-  const user = await getUserByUsername(database, input.username);
-  if (user === undefined || user.passwordHash === null) {
-    await verifyAgainstDummy(input.password);
-    return { ok: false, reason: 'invalid_credentials' };
-  }
-
-  if (user.lockedUntil !== null && user.lockedUntil > new Date()) {
+  if (throttle.isLocked(clientIp, input.username)) {
     return { ok: false, reason: 'account_locked' };
   }
 
-  if (!(await verifyPassword(user.passwordHash, input.password))) {
-    const failedLogins = user.failedLogins + 1;
-    const locked = failedLogins >= MAX_FAILED_LOGINS;
-    await updateUserLoginState(database, user.id, {
-      failedLogins,
-      lockedUntil: locked ? new Date(Date.now() + LOCK_DURATION_MS) : null,
-    });
+  const user = await getUserByUsername(database, input.username);
+  let valid = false;
+  if (user === undefined || user.passwordHash === null) {
+    // Same work as a real check, so timing does not reveal unknown users.
+    await verifyAgainstDummy(input.password);
+  } else {
+    valid = await verifyPassword(user.passwordHash, input.password);
+  }
+  if (!valid || user === undefined) {
+    const locked = throttle.recordFailure(clientIp, input.username);
     return { ok: false, reason: locked ? 'account_locked' : 'invalid_credentials' };
   }
 
-  if (user.failedLogins > 0 || user.lockedUntil !== null) {
-    await updateUserLoginState(database, user.id, { failedLogins: 0, lockedUntil: null });
-  }
-
+  throttle.reset(clientIp, input.username);
   const tokens = await issueTokens(database, secret, user, input.deviceName ?? null);
   return { ok: true, user, ...tokens };
 }

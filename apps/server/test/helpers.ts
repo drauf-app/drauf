@@ -25,6 +25,7 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     commit: undefined,
     updateCheck: undefined,
     remote: undefined,
+    trustProxy: false,
     ...overrides,
   };
 }

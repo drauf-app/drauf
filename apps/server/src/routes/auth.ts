@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { AuthGuards } from '../auth/guard.js';
+import { createLoginThrottle } from '../auth/login-throttle.js';
 import { hashPassword, MIN_PASSWORD_LENGTH, verifyPassword } from '../auth/passwords.js';
 import { login, logout, refresh } from '../auth/service.js';
 import type { Config } from '../config.js';
@@ -71,6 +72,8 @@ export function authRoutes(
   guards: AuthGuards,
 ): FastifyPluginAsync {
   return async (app) => {
+    const throttle = createLoginThrottle();
+
     app.post<{ Body: CredentialsInput }>(
       '/login',
       {
@@ -81,7 +84,7 @@ export function authRoutes(
         if (!config.localLoginEnabled) {
           return reply.code(403).send({ error: 'local_login_disabled' });
         }
-        const result = await login(database, config.authSecret, request.body);
+        const result = await login(database, config.authSecret, throttle, request.ip, request.body);
         if (!result.ok) {
           return reply.code(result.reason === 'account_locked' ? 403 : 401).send({
             error: result.reason,
@@ -112,7 +115,10 @@ export function authRoutes(
 
     app.post<{ Body: RefreshInput }>(
       '/logout',
-      { schema: { body: refreshBody } },
+      {
+        schema: { body: refreshBody },
+        config: { rateLimit: { max: 60, timeWindow: 60_000 } },
+      },
       async (request, reply) => {
         await logout(database, request.body.refreshToken);
         return reply.code(204).send();
@@ -163,6 +169,11 @@ export function authRoutes(
         config: { rateLimit: { max: 10, timeWindow: 60_000 } },
       },
       async (request, reply) => {
+        // A local password is useless while local login is off; do not let
+        // a session set one that would start working if login is re-enabled.
+        if (!config.localLoginEnabled) {
+          return reply.code(403).send({ error: 'local_login_disabled' });
+        }
         const userId = request.authUser?.id ?? '';
         const user = await getUserById(database, userId);
         if (user === undefined) {
