@@ -37,7 +37,13 @@ async function runTest() {
   const localTypes = new Set(), remoteTypes = new Set(), rtts = [];
   let finished = false;
 
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] });
+  let iceServers = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+  try {
+    const res = await fetch(`/ice?token=${token}`);
+    if (res.ok) iceServers = (await res.json()).iceServers;
+  } catch { /* fall back to STUN-only */ }
+  log('ice servers: ' + iceServers.map((s) => s.urls).join(' | '));
+  const pc = new RTCPeerConnection({ iceServers });
   const dc = pc.createDataChannel('spike');
 
   function finish(ok, summaryExtra) {
