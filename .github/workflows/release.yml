@@ -30,12 +30,17 @@ jobs:
           images: ghcr.io/${{ github.repository_owner }}/drauf
           # main → latest + sha-<short>; tags v1.2.3 → 1.2.3, 1.2 and 1
           # (moving minor/major tags; {{major}} is skipped while major is 0).
+          # latest follows main pushes only: flavor latest=auto would add it to
+          # every semver tag, and {{is_default_branch}} is also true for a tag
+          # pushed on main's head, so tagging an older commit rolled it back.
+          flavor: |
+            latest=false
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
             type=sha
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
