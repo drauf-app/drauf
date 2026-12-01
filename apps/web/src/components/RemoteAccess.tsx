@@ -9,8 +9,45 @@ import {
   type RemotePairing,
   type RemoteStatus,
   revokeRemoteDevice,
+  type TurnHealth,
 } from '../api/remote';
 import { useT } from '../i18n';
+
+/**
+ * TURN relaying (#147): without it, phones on mobile data behind carrier NAT
+ * cannot connect, while home WiFi keeps working. A failing credential mint
+ * used to show up only in the server log.
+ */
+function TurnRow({ turn }: { turn: TurnHealth }) {
+  const t = useT();
+  const label = {
+    ok: t.settings.remoteTurnOk,
+    unknown: t.settings.remoteTurnUnknown,
+    unconfigured: t.settings.remoteTurnUnconfigured,
+    failing: t.settings.remoteTurnFailing,
+  }[turn.state];
+  const tone = turn.state === 'ok' ? 'online' : turn.state === 'failing' ? 'failing' : 'offline';
+  return (
+    <>
+      <p className="setting-row">
+        <span className="setting-label">{t.settings.remoteTurn}</span>
+        <span className={`remote-status ${tone}`}>{label}</span>
+      </p>
+      {turn.state === 'failing' && (
+        <p className="remote-turn-error" role="alert">
+          {t.settings.remoteTurnFailingHint}
+          {turn.lastError !== null && (
+            <>
+              {' '}
+              <code>{turn.lastError}</code>
+              {turn.lastErrorAt !== null && ` (${new Date(turn.lastErrorAt).toLocaleString()})`}
+            </>
+          )}
+        </p>
+      )}
+    </>
+  );
+}
 
 /**
  * Remote-access section of the admin settings (#142): relay status, paired
@@ -101,6 +138,7 @@ export function RemoteAccess() {
                 : t.settings.remoteRelayConnecting}
             </span>
           </p>
+          {status.turn !== undefined && <TurnRow turn={status.turn} />}
 
           {devices.length === 0 ? (
             <p className="placeholder">{t.settings.remoteNoDevices}</p>

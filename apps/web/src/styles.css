@@ -2887,6 +2887,20 @@ button:disabled {
   color: var(--text-muted);
 }
 
+.remote-status.failing {
+  color: var(--error);
+}
+
+.remote-turn-error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--error);
+}
+
+.remote-turn-error code {
+  word-break: break-word;
+}
+
 .remote-qr {
   display: flex;
   flex-direction: column;

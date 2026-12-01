@@ -115,4 +115,54 @@ describe('RemoteAccess (#142)', () => {
     expect(deletes).toEqual(['/api/admin/remote/devices/device-1']);
     expect(await screen.findByText('Noch keine gekoppelten Geräte.')).toBeDefined();
   });
+
+  describe('TURN health (#147)', () => {
+    function stubStatus(turn: unknown) {
+      stubFetch((url) => {
+        if (url === '/api/admin/remote/status') return fakeResponse(200, { ...status, turn });
+        if (url === '/api/admin/remote/devices') return fakeResponse(200, []);
+        return undefined;
+      });
+    }
+
+    it('shows a failing mint with its cause and what to check', async () => {
+      stubStatus({
+        state: 'failing',
+        lastMintAt: null,
+        lastError: 'credential mint failed with status 401',
+        lastErrorAt: '2026-12-01T12:00:00.000Z',
+      });
+      render(<RemoteAccess />);
+
+      expect(await screen.findByText('Fehler')).toBeDefined();
+      const alert = screen.getByRole('alert');
+      expect(alert.textContent).toContain('REMOTE_TURN_CF_API_TOKEN');
+      expect(alert.textContent).toContain('credential mint failed with status 401');
+    });
+
+    it('shows a healthy relay without any warning', async () => {
+      stubStatus({
+        state: 'ok',
+        lastMintAt: '2026-12-01T12:00:00.000Z',
+        lastError: null,
+        lastErrorAt: null,
+      });
+      render(<RemoteAccess />);
+
+      expect(await screen.findByText('Bereit')).toBeDefined();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('leaves the row out for servers that do not report it', async () => {
+      stubFetch((url) => {
+        if (url === '/api/admin/remote/status') return fakeResponse(200, status);
+        if (url === '/api/admin/remote/devices') return fakeResponse(200, []);
+        return undefined;
+      });
+      render(<RemoteAccess />);
+
+      expect(await screen.findByText('Noch keine gekoppelten Geräte.')).toBeDefined();
+      expect(screen.queryByText('TURN-Relay (Mobilfunk)')).toBeNull();
+    });
+  });
 });

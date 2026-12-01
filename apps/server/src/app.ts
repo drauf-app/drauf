@@ -50,6 +50,8 @@ export interface BuildAppOptions {
   categorizer?: Categorizer;
   /** Test seam: replaces the GitHub release lookup. */
   updateChecker?: UpdateChecker;
+  /** Test seam: replaces fetch for the Cloudflare TURN credential mint. */
+  turnFetch?: typeof fetch;
 }
 
 export async function buildApp(
@@ -155,7 +157,12 @@ export async function buildApp(
   // Admin icon upload/delete (#84) — session-only, same pipeline and dir.
   await app.register(adminIconRoutes(iconsService, guards), { prefix: '/api/admin/icons' });
   // Remote access for the iOS app (#142) — dormant unless REMOTE_ENABLED.
-  const remote = createRemoteService({ config: config.remote, database, log: app.log });
+  const remote = createRemoteService({
+    config: config.remote,
+    database,
+    log: app.log,
+    ...(options.turnFetch === undefined ? {} : { turnFetch: options.turnFetch }),
+  });
   await app.register(adminRemoteRoutes(remote, database, guards), { prefix: '/api/admin/remote' });
   if (config.remote !== undefined) {
     app.addHook('onListen', async function startRemote() {

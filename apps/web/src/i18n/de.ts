@@ -237,6 +237,13 @@ export const de = {
     remoteRelay: 'Signaling-Relay',
     remoteRelayConnected: 'Verbunden',
     remoteRelayConnecting: 'Verbindet …',
+    remoteTurn: 'TURN-Relay (Mobilfunk)',
+    remoteTurnOk: 'Bereit',
+    remoteTurnUnknown: 'Noch nicht geprüft',
+    remoteTurnUnconfigured: 'Nicht eingerichtet',
+    remoteTurnFailing: 'Fehler',
+    remoteTurnFailingHint:
+      'TURN-Zugangsdaten konnten nicht erzeugt werden – im WLAN klappt der Fernzugriff, im Mobilfunknetz oft nicht. REMOTE_TURN_CF_KEY_ID und REMOTE_TURN_CF_API_TOKEN prüfen.',
     remoteNoDevices: 'Noch keine gekoppelten Geräte.',
     remoteConnected: 'Verbunden',
     remoteNeverSeen: 'noch nie verbunden',
