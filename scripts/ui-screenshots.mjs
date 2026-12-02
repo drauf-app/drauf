@@ -47,6 +47,9 @@ const SCREENS = [
   '10-lists',
   '11-plan',
   '12-plan-editor',
+  '13-stores',
+  '14-store-dialog',
+  '15-icon-picker',
 ];
 const SCHEMES = ['light', 'dark'];
 
@@ -442,6 +445,23 @@ async function capture(name) {
     await clickAt(byText('Lasagne', 'document'), 'plan entry');
     await waitFor(() => evaluate(`!!document.querySelector('[role=dialog]')`), 'plan editor');
     await shot('12-plan-editor');
+
+    await navigate('/stores');
+    await waitFor(() => evaluate(`document.body.textContent.includes('Kategorien')`), 'stores');
+    await shot('13-stores');
+    await clickAt(byLabelPrefix('Bearbeiten: Markt'), 'edit store');
+    await waitFor(() => evaluate(`!!document.querySelector('[role=dialog]')`), 'store dialog');
+    await shot('14-store-dialog');
+
+    await navigate('/stores');
+    await waitFor(() => evaluate(`document.body.textContent.includes('Kategorien')`), 'stores');
+    await evaluate(`${byLabelPrefix('Icon wählen:')}.scrollIntoView({ block: 'center' })`);
+    await clickAt(byLabelPrefix('Icon wählen:'), 'category icon picker');
+    await waitFor(
+      () => evaluate(`!!document.querySelector('[aria-label="Icon suchen …"]')`),
+      'icon grid',
+    );
+    await shot('15-icon-picker');
 
     report[scheme] = {
       externalRequests: external,

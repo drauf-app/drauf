@@ -110,7 +110,7 @@ describe('StoresPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Bearbeiten: Supermarkt Ost' }));
     const dialog = await screen.findByRole('dialog');
-    const names = [...dialog.querySelectorAll('.category-order-name')].map(
+    const names = [...dialog.querySelectorAll('[data-category-name]')].map(
       (node) => node.textContent,
     );
     expect(names).toEqual(['Getränke', 'Obst', 'Haushalt']);

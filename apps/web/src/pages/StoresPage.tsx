@@ -1,10 +1,15 @@
 import {
   type FormEvent,
+  type ReactNode,
   type PointerEvent as ReactPointerEvent,
   useEffect,
   useRef,
   useState,
 } from 'react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import {
   fetchExport,
   fetchStaples,
@@ -30,6 +35,15 @@ import {
 import type { Category, StoreWithOrder } from '../api/types';
 import { IconPicker } from '../components/IconPicker';
 import { ItemIcon } from '../components/ItemIcon';
+import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+  CloseIcon,
+  EditIcon,
+  GripIcon,
+  ResetIcon,
+  TrashIcon,
+} from '../components/icons';
 import { VersionLine } from '../components/VersionLine';
 import { useT } from '../i18n';
 import { dropTargetIndex, moveItem } from '../lib/reorder';
@@ -46,6 +60,22 @@ function orderedCategories(store: StoreWithOrder, categories: Category[]): Categ
   return [...inStore, ...byHousehold.filter((category) => !position.has(category.id))];
 }
 
+/** A section heading below the page title. */
+function SectionTitle({ children }: { children: ReactNode }) {
+  return <h2 className="mt-8 mb-2 text-lg font-semibold">{children}</h2>;
+}
+
+/** Quiet helper text under a heading. */
+function Hint({ children }: { children: ReactNode }) {
+  return <p className="mt-0 mb-3 text-sm text-muted-foreground">{children}</p>;
+}
+
+/** Name field plus submit in one row, as used for new stores and categories. */
+const CREATE_FORM = 'mt-3 flex flex-row flex-wrap items-center gap-2';
+/** Rows grouped in one card, separated by hairlines (iOS grouped list). */
+const GROUPED_LIST = 'm-0 list-none overflow-hidden rounded-lg border border-border bg-card p-0';
+const GROUPED_ROW = 'border-0 border-t border-border first:border-t-0';
+
 interface StoreEditDialogProps {
   store: StoreWithOrder;
   categories: Category[];
@@ -54,7 +84,7 @@ interface StoreEditDialogProps {
   onClose: () => void;
 }
 
-/** Modal editing one store: its name and its category (aisle) order. */
+/** Dialog editing one store: its name and its category (aisle) order. */
 function StoreEditDialog({ store, categories, onChanged, onError, onClose }: StoreEditDialogProps) {
   const t = useT();
   const [name, setName] = useState(store.name);
@@ -165,33 +195,25 @@ function StoreEditDialog({ store, categories, onChanged, onError, onClose }: Sto
     });
   }
 
-  const closeRef = useRef(() => {});
-  closeRef.current = () => {
+  // Every way out (Fertig, Escape, outside tap, ×) keeps a changed name.
+  function close(): void {
     saveName();
     onClose();
-  };
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        closeRef.current();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }
 
   return (
-    <>
-      <button
-        type="button"
-        className="modal-backdrop"
-        aria-label={t.quickAdd.close}
-        onClick={() => closeRef.current()}
-      />
-      <div className="modal" role="dialog" aria-modal="true" aria-label={store.name}>
-        <label>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <DialogContent closeLabel={t.quickAdd.close}>
+        <DialogTitle className="pr-8">{store.name}</DialogTitle>
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the Input inside is the control. */}
+        <label className="flex flex-col gap-1 text-sm text-muted-foreground">
           {t.stores.name}
-          <input
+          <Input
             type="text"
             value={name}
             maxLength={100}
@@ -199,76 +221,86 @@ function StoreEditDialog({ store, categories, onChanged, onError, onClose }: Sto
             onBlur={saveName}
           />
         </label>
-        <h3>{t.stores.orderTitle}</h3>
-        <ol className="category-order" ref={listRef}>
+        <h3 className="m-0 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          {t.stores.orderTitle}
+        </h3>
+        <ol className="m-0 flex list-none flex-col p-0" ref={listRef}>
           {(drag === undefined ? ordered : moveItem(ordered, drag.from, drag.to)).map(
-            (category, index) => (
-              <li
-                key={category.id}
-                className={[
-                  drag !== undefined && index === drag.to ? 'dragging' : '',
-                  store.excludedCategoryIds.includes(category.id) ? 'excluded' : '',
-                ]
-                  .filter((name) => name !== '')
-                  .join(' ')}
-              >
-                <button
-                  type="button"
-                  className="drag-handle"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  onPointerDown={(event) => startDrag(index, event)}
-                >
-                  ⠿
-                </button>
-                <input
-                  type="checkbox"
-                  checked={!store.excludedCategoryIds.includes(category.id)}
-                  aria-label={`${t.stores.carries}: ${category.name}`}
-                  onChange={(event) => {
-                    const next = event.target.checked
-                      ? store.excludedCategoryIds.filter((id) => id !== category.id)
-                      : [...store.excludedCategoryIds, category.id];
-                    run(async () => {
-                      onChanged(await setStoreExcludedCategories(store.id, next));
-                    });
-                  }}
-                />
-                <span className="category-order-name">
-                  {category.icon !== null && (
-                    <>
-                      <ItemIcon icon={category.icon} />{' '}
-                    </>
+            (category, index) => {
+              const carried = !store.excludedCategoryIds.includes(category.id);
+              return (
+                <li
+                  key={category.id}
+                  data-dragging={drag !== undefined && index === drag.to ? '' : undefined}
+                  // A category the store doesn't carry stays visible, parked.
+                  className={cn(
+                    'flex items-center gap-1.5 border-0 border-b border-border py-0.5 last:border-b-0',
+                    'data-dragging:rounded-lg data-dragging:border data-dragging:border-primary data-dragging:bg-primary/8',
+                    !carried && 'opacity-55',
                   )}
-                  {category.name}
-                </span>
-                <button
-                  type="button"
-                  aria-label={`${t.stores.moveUp}: ${category.name}`}
-                  disabled={index === 0}
-                  onClick={() => move(index, -1)}
                 >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  aria-label={`${t.stores.moveDown}: ${category.name}`}
-                  disabled={index === ordered.length - 1}
-                  onClick={() => move(index, 1)}
-                >
-                  ↓
-                </button>
-              </li>
-            ),
+                  <button
+                    type="button"
+                    data-slot="drag-handle"
+                    // Pointer dragging: the browser must not read it as a scroll.
+                    className="flex size-9 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    onPointerDown={(event) => startDrag(index, event)}
+                  >
+                    <GripIcon className="size-4" />
+                  </button>
+                  <input
+                    type="checkbox"
+                    data-slot="carries"
+                    className="size-4 shrink-0 accent-primary"
+                    checked={carried}
+                    aria-label={`${t.stores.carries}: ${category.name}`}
+                    onChange={(event) => {
+                      const next = event.target.checked
+                        ? store.excludedCategoryIds.filter((id) => id !== category.id)
+                        : [...store.excludedCategoryIds, category.id];
+                      run(async () => {
+                        onChanged(await setStoreExcludedCategories(store.id, next));
+                      });
+                    }}
+                  />
+                  <span data-category-name className="min-w-0 flex-1 truncate text-sm">
+                    {category.icon !== null && (
+                      <>
+                        <ItemIcon icon={category.icon} />{' '}
+                      </>
+                    )}
+                    {category.name}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`${t.stores.moveUp}: ${category.name}`}
+                    disabled={index === 0}
+                    onClick={() => move(index, -1)}
+                  >
+                    <ChevronUpIcon />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`${t.stores.moveDown}: ${category.name}`}
+                    disabled={index === ordered.length - 1}
+                    onClick={() => move(index, 1)}
+                  >
+                    <ChevronDownIcon />
+                  </Button>
+                </li>
+              );
+            },
           )}
         </ol>
-        <div className="modal-actions">
-          <button type="button" className="primary" onClick={() => closeRef.current()}>
-            {t.stores.done}
-          </button>
+        <div className="flex justify-end">
+          <Button onClick={close}>{t.stores.done}</Button>
         </div>
-      </div>
-    </>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -316,46 +348,51 @@ function StaplesSection() {
 
   return (
     <>
-      <h2>{t.staples.title}</h2>
-      <p className="placeholder">{t.staples.intro}</p>
+      <SectionTitle>{t.staples.title}</SectionTitle>
+      <Hint>{t.staples.intro}</Hint>
       {data === undefined ? (
-        <p className="placeholder">{error ? t.common.error : t.common.loading}</p>
+        <p className="text-muted-foreground">{error ? t.common.error : t.common.loading}</p>
       ) : (
         <>
-          {data.staples.length === 0 && <p className="placeholder">{t.staples.empty}</p>}
-          <ul className="staples">
+          {data.staples.length === 0 && <p className="text-muted-foreground">{t.staples.empty}</p>}
+          {/* A wrapping row of removable pills. */}
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {data.staples.map((staple) => (
-              <li key={staple} className="staple">
+              <li
+                key={staple}
+                className="inline-flex items-center gap-0.5 rounded-full border border-border bg-card py-0.5 pr-0.5 pl-3 text-sm"
+              >
                 {staple}
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="rounded-full text-muted-foreground"
                   aria-label={`${t.staples.remove}: ${staple}`}
                   onClick={() => run(() => saveStaples(data.staples.filter((s) => s !== staple)))}
                 >
-                  ×
-                </button>
+                  <CloseIcon />
+                </Button>
               </li>
             ))}
           </ul>
-          <form className="create-list" onSubmit={onAdd}>
-            <input
+          <form className={CREATE_FORM} onSubmit={onAdd}>
+            <Input
               type="text"
+              className="w-auto min-w-0 flex-1"
               value={name}
               maxLength={100}
               placeholder={t.staples.newStaple}
               aria-label={t.staples.newStaple}
               onChange={(event) => setName(event.target.value)}
             />
-            <button type="submit" className="primary">
-              {t.staples.add}
-            </button>
+            <Button type="submit">{t.staples.add}</Button>
             {data.custom && (
-              <button type="button" onClick={() => run(resetStaples)}>
+              <Button type="button" variant="outline" onClick={() => run(resetStaples)}>
                 {t.staples.reset}
-              </button>
+              </Button>
             )}
           </form>
-          {error && <p className="error">{t.common.error}</p>}
+          {error && <p className="text-sm text-destructive">{t.common.error}</p>}
         </>
       )}
     </>
@@ -389,12 +426,12 @@ function ExportSection() {
 
   return (
     <>
-      <h2>{t.backup.title}</h2>
-      <p className="placeholder">{t.backup.intro}</p>
-      <button type="button" disabled={busy} onClick={() => void onDownload()}>
+      <SectionTitle>{t.backup.title}</SectionTitle>
+      <Hint>{t.backup.intro}</Hint>
+      <Button variant="outline" disabled={busy} onClick={() => void onDownload()}>
         {t.backup.download}
-      </button>
-      {error && <p className="error">{t.common.error}</p>}
+      </Button>
+      {error && <p className="text-sm text-destructive">{t.common.error}</p>}
     </>
   );
 }
@@ -480,10 +517,14 @@ function CategoriesSection({
 
   return (
     <section>
-      <h2>{t.stores.categoriesTitle}</h2>
-      <ul className="category-icons">
+      <SectionTitle>{t.stores.categoriesTitle}</SectionTitle>
+      <ul className={GROUPED_LIST}>
         {ordered.map((category, index) => (
-          <li key={category.id}>
+          // flex-wrap: an opened icon picker takes the full row below.
+          <li
+            key={category.id}
+            className={cn('flex flex-wrap items-center gap-2 px-2.5 py-1.5', GROUPED_ROW)}
+          >
             <IconPicker
               value={category.icon ?? ''}
               clearLabel={t.stores.iconAuto}
@@ -493,9 +534,13 @@ function CategoriesSection({
               }}
             />
             {editing?.id === category.id ? (
-              <form className="category-rename" onSubmit={handleRenameSave}>
-                <input
+              <form
+                className="flex min-w-0 flex-1 flex-row flex-wrap items-center gap-2"
+                onSubmit={handleRenameSave}
+              >
+                <Input
                   type="text"
+                  className="w-auto min-w-32 flex-1"
                   value={editing.name}
                   maxLength={100}
                   aria-label={t.stores.name}
@@ -503,50 +548,61 @@ function CategoriesSection({
                   autoFocus
                   onChange={(event) => setEditing({ id: category.id, name: event.target.value })}
                 />
-                <button type="submit">{t.common.save}</button>
-                <button type="button" onClick={() => setEditing(undefined)}>
+                <Button type="submit" size="sm">
+                  {t.common.save}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEditing(undefined)}
+                >
                   {t.common.cancel}
-                </button>
+                </Button>
               </form>
             ) : (
               <>
-                <span className="category-icons-name">{category.name}</span>
-                <span className="category-actions">
-                  <button
-                    type="button"
-                    className="icon-button"
+                <span className="min-w-0 flex-1 truncate">{category.name}</span>
+                <span className="ml-auto flex">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground"
                     aria-label={`${t.stores.moveCategoryUp}: ${category.name}`}
                     disabled={index === 0}
                     onClick={() => handleMove(index, -1)}
                   >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-button"
+                    <ChevronUpIcon />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground"
                     aria-label={`${t.stores.moveCategoryDown}: ${category.name}`}
                     disabled={index === ordered.length - 1}
                     onClick={() => handleMove(index, 1)}
                   >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-button"
+                    <ChevronDownIcon />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground"
                     aria-label={`${t.stores.edit}: ${category.name}`}
                     onClick={() => setEditing({ id: category.id, name: category.name })}
                   >
-                    ✎
-                  </button>
+                    <EditIcon />
+                  </Button>
                   {category.key === null && (
-                    <button
-                      type="button"
-                      className="icon-button danger"
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive"
                       aria-label={`${t.stores.delete}: ${category.name}`}
                       onClick={() => handleDeleteCategory(category)}
                     >
-                      ✕
-                    </button>
+                      <TrashIcon />
+                    </Button>
                   )}
                 </span>
               </>
@@ -554,18 +610,19 @@ function CategoriesSection({
           </li>
         ))}
       </ul>
-      <form className="create-list" onSubmit={handleCreate}>
-        <input
+      <form className={CREATE_FORM} onSubmit={handleCreate}>
+        <Input
           type="text"
+          className="w-auto min-w-0 flex-1"
           value={newName}
           maxLength={100}
           placeholder={t.stores.newCategoryName}
           aria-label={t.stores.newCategoryName}
           onChange={(event) => setNewName(event.target.value)}
         />
-        <button type="submit" className="primary" aria-label={t.stores.createCategory}>
+        <Button type="submit" aria-label={t.stores.createCategory}>
           {t.stores.create}
-        </button>
+        </Button>
       </form>
     </section>
   );
@@ -640,65 +697,77 @@ export function StoresPage() {
   }
 
   if (stores === undefined) {
-    return <p className="placeholder">{error ? t.common.error : t.common.loading}</p>;
+    return <p className="text-muted-foreground">{error ? t.common.error : t.common.loading}</p>;
   }
 
   const editingStore = stores.find((store) => store.id === editingId);
 
   return (
     <section>
-      <h1>{t.stores.title}</h1>
-      <p className="placeholder">{t.stores.intro}</p>
-      {stores.length === 0 && <p className="placeholder">{t.stores.empty}</p>}
-      <ul className="store-rows">
-        {stores.map((store) => (
-          <li key={store.id} className="store-row">
-            <span className="store-row-text">
-              <span className="store-row-name">{store.name}</span>
-              <span className="store-hint">
-                {store.categoryOrder.length === 0 ? t.stores.defaultOrder : t.stores.customOrder}
+      <h1 className="mt-1 mb-2 text-3xl font-bold">{t.stores.title}</h1>
+      <Hint>{t.stores.intro}</Hint>
+      {stores.length === 0 && <p className="text-muted-foreground">{t.stores.empty}</p>}
+      {stores.length > 0 && (
+        <ul className={GROUPED_LIST}>
+          {stores.map((store) => (
+            <li
+              key={store.id}
+              className={cn('flex items-center gap-1 py-1.5 pr-1.5 pl-4', GROUPED_ROW)}
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-semibold">{store.name}</span>
+                <span className="text-xs text-muted-foreground">
+                  {store.categoryOrder.length === 0 ? t.stores.defaultOrder : t.stores.customOrder}
+                </span>
               </span>
-            </span>
-            <button
-              type="button"
-              aria-label={`${t.stores.edit}: ${store.name}`}
-              onClick={() => setEditingId(store.id)}
-            >
-              {t.stores.edit}
-            </button>
-            <button
-              type="button"
-              aria-label={`${t.stores.reset}: ${store.name}`}
-              disabled={store.categoryOrder.length === 0}
-              onClick={() => handleReset(store)}
-            >
-              {t.stores.reset}
-            </button>
-            <button
-              type="button"
-              className="danger"
-              aria-label={`${t.stores.delete}: ${store.name}`}
-              onClick={() => handleDelete(store)}
-            >
-              {t.stores.delete}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form className="create-list" onSubmit={(event) => void onCreate(event)}>
-        <input
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground"
+                aria-label={`${t.stores.edit}: ${store.name}`}
+                title={t.stores.edit}
+                onClick={() => setEditingId(store.id)}
+              >
+                <EditIcon />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground"
+                aria-label={`${t.stores.reset}: ${store.name}`}
+                title={t.stores.reset}
+                disabled={store.categoryOrder.length === 0}
+                onClick={() => handleReset(store)}
+              >
+                <ResetIcon />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-destructive"
+                aria-label={`${t.stores.delete}: ${store.name}`}
+                title={t.stores.delete}
+                onClick={() => handleDelete(store)}
+              >
+                <TrashIcon />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form className={CREATE_FORM} onSubmit={(event) => void onCreate(event)}>
+        <Input
           type="text"
+          className="w-auto min-w-0 flex-1"
           value={name}
           maxLength={100}
           placeholder={t.stores.newStoreName}
           aria-label={t.stores.newStoreName}
           onChange={(event) => setName(event.target.value)}
         />
-        <button type="submit" className="primary">
-          {t.stores.create}
-        </button>
+        <Button type="submit">{t.stores.create}</Button>
       </form>
-      {error && <p className="error">{t.common.error}</p>}
+      {error && <p className="text-sm text-destructive">{t.common.error}</p>}
       <CategoriesSection
         categories={categories}
         onChanged={(changed) =>
