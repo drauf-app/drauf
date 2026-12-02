@@ -9,7 +9,10 @@
     "rootDir": "src",
     "outDir": "dist-types",
     "emitDeclarationOnly": true,
-    "sourceMap": false
+    "sourceMap": false,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
   "include": ["src"],
   "references": [
