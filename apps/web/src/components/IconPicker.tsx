@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useT } from '../i18n';
 import { ICON_KEYWORDS } from '../lib/icon-keywords';
 import { useIconRegistry } from '../lib/icon-registry';
@@ -15,10 +17,15 @@ interface IconPickerProps {
   onChange: (icon: string) => void;
 }
 
+/** One choice in the grid; the current one is pressed. */
+const OPTION =
+  'inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-md border border-border bg-card px-2 py-1 text-lg hover:bg-muted aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary aria-pressed:ring-inset';
+
 /**
  * A toggle showing the current choice that opens a scrollable grid of the
  * bundled OpenMoji set plus the instance's own icons (#71); one tap picks and
- * closes. Used for item icons in the entry editor and for list icons.
+ * closes. The grid takes a full row of its flex-wrap parent. Used for item,
+ * list and category icons.
  */
 export function IconPicker({ value, clearLabel, pickLabel, onChange }: IconPickerProps) {
   const [open, setOpen] = useState(false);
@@ -47,9 +54,10 @@ export function IconPicker({ value, clearLabel, pickLabel, onChange }: IconPicke
 
   return (
     <>
-      <button
+      <Button
         type="button"
-        className="icon-picker-toggle"
+        variant="outline"
+        className="min-w-11 px-2.5 text-base font-normal"
         aria-label={pickLabel}
         aria-expanded={open}
         onClick={() => {
@@ -58,12 +66,15 @@ export function IconPicker({ value, clearLabel, pickLabel, onChange }: IconPicke
         }}
       >
         {value === '' ? clearLabel : <ItemIcon icon={value} />}
-      </button>
+      </Button>
       {open && (
-        <div className="icon-picker">
-          <input
+        <div
+          data-icon-picker
+          className="flex max-h-44 basis-full flex-wrap gap-1 overflow-y-auto rounded-lg border border-border bg-background p-1.5"
+        >
+          <Input
             type="search"
-            className="icon-picker-search"
+            className="mb-0.5 basis-full"
             value={query}
             placeholder={t.common.searchIcons}
             aria-label={t.common.searchIcons}
@@ -71,7 +82,9 @@ export function IconPicker({ value, clearLabel, pickLabel, onChange }: IconPicke
           />
           <button
             type="button"
-            className={value === '' ? 'icon-option active' : 'icon-option'}
+            data-slot="icon-option"
+            className={`${OPTION} text-sm`}
+            aria-pressed={value === ''}
             onClick={() => pick('')}
           >
             {clearLabel}
@@ -80,25 +93,33 @@ export function IconPicker({ value, clearLabel, pickLabel, onChange }: IconPicke
             <button
               key={emoji}
               type="button"
-              className={emoji === value ? 'icon-option active' : 'icon-option'}
+              data-slot="icon-option"
+              className={OPTION}
               aria-label={emoji}
+              aria-pressed={emoji === value}
               onClick={() => pick(emoji)}
             >
               <ItemIcon icon={emoji} />
             </button>
           ))}
           {bundled.length === 0 && custom.length === 0 && (
-            <span className="icon-picker-empty">{t.common.noIconsFound}</span>
+            <span className="px-0.5 py-1 text-sm text-muted-foreground">
+              {t.common.noIconsFound}
+            </span>
           )}
           {custom.length > 0 && (
             <>
-              <span className="icon-picker-section">{t.common.customIcons}</span>
+              <span className="basis-full pt-1 text-xs text-muted-foreground">
+                {t.common.customIcons}
+              </span>
               {custom.map((entry) => (
                 <button
                   key={entry.id}
                   type="button"
-                  className={entry.id === value ? 'icon-option active' : 'icon-option'}
+                  data-slot="icon-option"
+                  className={OPTION}
                   aria-label={entry.id}
+                  aria-pressed={entry.id === value}
                   onClick={() => pick(entry.id)}
                 >
                   <ItemIcon icon={entry.id} />
