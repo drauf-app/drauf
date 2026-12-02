@@ -1,10 +1,13 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { createList, fetchLists } from '../api/lists';
 import type { List } from '../api/types';
 import { ColorSwatches } from '../components/ColorSwatches';
 import { IconPicker } from '../components/IconPicker';
 import { ItemIcon } from '../components/ItemIcon';
+import { ChevronRightIcon } from '../components/icons';
 import { useT } from '../i18n';
 
 function ListRow({ list }: { list: List }) {
@@ -14,23 +17,30 @@ function ListRow({ list }: { list: List }) {
   const rest = openCount - icons.length;
   return (
     <li>
-      <Link className="list-row" to={`/lists/${encodeURIComponent(list.id)}`}>
-        <span className="list-dot" style={{ background: list.color ?? 'var(--accent)' }} />
+      <Link
+        className="flex items-center gap-2.5 rounded-lg border border-border bg-card px-4 py-3 font-medium text-foreground no-underline hover:bg-muted"
+        to={`/lists/${encodeURIComponent(list.id)}`}
+      >
+        <span
+          data-list-dot
+          className="size-2.5 shrink-0 rounded-full"
+          style={{ background: list.color ?? 'var(--accent)' }}
+        />
         {list.icon !== null && (
-          <span className="list-icon">
+          <span data-list-icon className="text-xl">
             <ItemIcon icon={list.icon} />
           </span>
         )}
-        <span className="list-row-text">
-          <span className="list-name">{list.name}</span>
-          <span className="list-row-meta">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate">{list.name}</span>
+          <span className="flex items-baseline gap-2 text-xs font-normal text-muted-foreground">
             {openCount === 0
               ? t.lists.emptyList
               : openCount === 1
                 ? t.lists.oneItem
                 : `${openCount} ${t.lists.manyItems}`}
             {icons.length > 0 && (
-              <span className="list-preview">
+              <span data-list-preview className="inline-flex items-center gap-1">
                 {icons.map((icon, index) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: icons can repeat; order is stable.
                   <ItemIcon key={`${icon}-${index}`} icon={icon} />
@@ -40,10 +50,13 @@ function ListRow({ list }: { list: List }) {
             )}
           </span>
         </span>
+        <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
       </Link>
     </li>
   );
 }
+
+const LIST_ROWS = 'm-0 mb-4 flex list-none flex-col gap-2 p-0';
 
 export function ListsPage() {
   const t = useT();
@@ -94,7 +107,7 @@ export function ListsPage() {
   }
 
   if (lists === undefined) {
-    return <p className="placeholder">{error ? t.common.error : t.common.loading}</p>;
+    return <p className="text-muted-foreground">{error ? t.common.error : t.common.loading}</p>;
   }
 
   const active = lists.filter((list) => !list.archived);
@@ -102,44 +115,49 @@ export function ListsPage() {
 
   return (
     <section>
-      <h1>{t.lists.title}</h1>
-      {active.length === 0 && <p className="placeholder">{t.lists.empty}</p>}
-      <ul className="list-rows">
+      <h1 className="mt-1 mb-3 text-3xl font-bold">{t.lists.title}</h1>
+      {active.length === 0 && <p className="text-muted-foreground">{t.lists.empty}</p>}
+      <ul className={LIST_ROWS}>
         {active.map((list) => (
           <ListRow key={list.id} list={list} />
         ))}
       </ul>
       {archived.length > 0 && (
-        <details className="archived">
-          <summary>{t.lists.archivedSection}</summary>
-          <ul className="list-rows">
+        <details className="my-4 text-muted-foreground">
+          <summary className="mb-2 cursor-pointer">{t.lists.archivedSection}</summary>
+          <ul className={LIST_ROWS}>
             {archived.map((list) => (
               <ListRow key={list.id} list={list} />
             ))}
           </ul>
         </details>
       )}
-      <form className="create-list" onSubmit={(event) => void onCreate(event)}>
-        <IconPicker
-          value={icon}
-          clearLabel={t.lists.noIcon}
-          pickLabel={t.lists.pickIcon}
-          onChange={setIcon}
-        />
-        <input
+      <form
+        className="mt-4 flex flex-row flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3"
+        onSubmit={(event) => void onCreate(event)}
+      >
+        {/* The name gets the full width; icon, colour and submit follow. */}
+        <Input
           type="text"
+          className="basis-full"
           value={name}
           maxLength={100}
           placeholder={t.lists.newListName}
           aria-label={t.lists.newListName}
           onChange={(event) => setName(event.target.value)}
         />
-        <button type="submit" className="primary" disabled={busy}>
-          {t.lists.create}
-        </button>
         <ColorSwatches value={color} onChange={setColor} />
+        <IconPicker
+          value={icon}
+          clearLabel={t.lists.noIcon}
+          pickLabel={t.lists.pickIcon}
+          onChange={setIcon}
+        />
+        <Button type="submit" className="ml-auto" disabled={busy}>
+          {t.lists.create}
+        </Button>
       </form>
-      {error && <p className="error">{t.common.error}</p>}
+      {error && <p className="text-sm text-destructive">{t.common.error}</p>}
     </section>
   );
 }

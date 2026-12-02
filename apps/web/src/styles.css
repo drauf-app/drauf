@@ -51,12 +51,6 @@ h1 {
   font-size: 1.4rem;
 }
 
-.app {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-}
-
 .brand {
   display: inline-flex;
   align-items: center;
@@ -264,15 +258,6 @@ h1 {
   width: auto;
 }
 
-.app-main {
-  flex: 1;
-  width: 100%;
-  max-width: 44rem;
-  margin: 0 auto;
-  padding: 1rem;
-  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-}
-
 .screen-center {
   min-height: 100dvh;
   display: flex;
@@ -385,110 +370,6 @@ button:disabled {
 
 .placeholder {
   color: var(--text-muted);
-}
-
-/* Lists overview */
-
-.list-rows {
-  list-style: none;
-  margin: 0 0 1rem;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.list-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.8rem 1rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--text);
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.list-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.create-list {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
-.create-list input {
-  flex: 1;
-}
-
-.archived {
-  margin: 1rem 0;
-  color: var(--text-muted);
-}
-
-.archived summary {
-  cursor: pointer;
-  margin-bottom: 0.5rem;
-}
-
-/* List colour swatches */
-
-/* The list colour as a row of dots; the crossed first dot means "none". */
-.color-swatches {
-  flex-basis: 100%;
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.color-swatches-label {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  margin-right: 0.2rem;
-}
-
-.color-swatch {
-  --swatch-color: var(--text-muted);
-  width: 1.4rem;
-  height: 1.4rem;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-}
-
-/* Empty circle with a clean 45° stroke; the rotated bar anti-aliases
-   cleanly where the old hard gradient left rough edges. */
-.color-swatch.none {
-  background: var(--surface);
-  position: relative;
-  overflow: hidden;
-}
-
-.color-swatch.none::after {
-  content: "";
-  position: absolute;
-  left: calc(50% - 0.75px);
-  top: -15%;
-  width: 1.5px;
-  height: 130%;
-  background: var(--text-muted);
-  transform: rotate(45deg);
-}
-
-/* One ring in the swatch's own colour, separated by a background gap. */
-.color-swatch.active {
-  box-shadow:
-    0 0 0 2px var(--bg),
-    0 0 0 3.5px var(--swatch-color);
 }
 
 /* Store picker + stores page */
@@ -748,260 +629,6 @@ button:disabled {
   font-size: 0.85rem;
 }
 
-/* Weekly plan */
-
-.plan-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 1rem;
-  margin-bottom: 0.5rem;
-}
-
-.plan-header h1 {
-  margin: 0;
-}
-
-.plan-nav {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.plan-nav button {
-  padding: 0.25rem 0.7rem;
-}
-
-.plan-week {
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  white-space: nowrap;
-}
-
-/*
- * Each day is one card; entries are compact rows separated by hairlines,
- * the quiet + sits at the card's bottom edge, today gets the accent.
- */
-.plan-day {
-  display: flex;
-  flex-direction: column;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 0.5rem 0.6rem 0.3rem;
-  margin-bottom: 0.8rem;
-}
-
-.plan-day.today {
-  border-color: var(--accent);
-}
-
-.plan-day.today h2 {
-  color: var(--accent);
-}
-
-/* Week at a glance: on wide screens the days become columns. */
-.app-main:has(> .plan-page) {
-  max-width: 90rem;
-}
-
-@media (min-width: 900px) {
-  .plan-days {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 0.7rem;
-    /* stretch: the cards share a height, the + anchors at the bottom. */
-    align-items: stretch;
-  }
-
-  .plan-day {
-    margin-bottom: 0;
-  }
-}
-
-.plan-day h2 {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin: 0;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.plan-slots {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.plan-cell {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0;
-}
-
-.plan-cell:not(:first-child) {
-  border-top: 1px solid var(--border);
-}
-
-/* The optional meal label renders as a small tag on the entry. */
-.plan-slot-name {
-  flex-shrink: 0;
-  color: var(--text-muted);
-  font-size: 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.05rem 0.45rem;
-  white-space: nowrap;
-}
-
-.plan-entry {
-  flex: 1 1 100%;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.2rem 0.5rem;
-  border: none;
-  border-radius: calc(var(--radius) / 2);
-  background: none;
-  padding: 0.45rem 0.3rem;
-  text-align: left;
-}
-
-.plan-entry:hover {
-  background: var(--bg);
-}
-
-/* Visual order: label + cook share the top row, the title sits below
-   (DOM keeps title before cook for screen readers). */
-.plan-entry-text {
-  order: 3;
-  width: 100%;
-  text-align: left;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.plan-cook {
-  order: 2;
-  margin-left: auto;
-  color: var(--accent);
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-
-.plan-add {
-  margin-top: auto;
-  border: none;
-  border-radius: calc(var(--radius) / 2);
-  background: none;
-  color: var(--text-muted);
-  padding: 0.3rem;
-}
-
-.plan-cell + .plan-add {
-  border-top: 1px solid var(--border);
-  border-radius: 0 0 calc(var(--radius) / 2) calc(var(--radius) / 2);
-}
-
-.plan-add:hover {
-  background: var(--bg);
-  color: var(--text);
-}
-
-/* The recipe source sits on its own line under the entry, right-aligned. */
-.plan-source {
-  margin-left: auto;
-  color: var(--accent);
-  text-decoration: none;
-  font-size: 0.8rem;
-  padding: 0 0.3rem 0.4rem 0;
-  white-space: nowrap;
-}
-
-.plan-editor {
-  flex: 1;
-  /* Shrinks inside narrow plan cells instead of spilling out of the card. */
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.3rem 0;
-}
-
-.plan-editor input,
-.plan-editor select {
-  width: 100%;
-  min-width: 0;
-}
-
-/* Cooked-recipes type-ahead in the plan editor (#88). */
-.plan-suggestions {
-  list-style: none;
-  margin: 0;
-  padding: 0.2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  max-height: 11rem;
-  overflow-y: auto;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.plan-suggestion {
-  width: 100%;
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  text-align: left;
-  background: none;
-  border: 1px solid transparent;
-}
-
-.plan-suggestion.highlighted {
-  border-color: var(--accent);
-  background: var(--surface);
-}
-
-.plan-suggestion-text {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.plan-suggestion-when {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
-.plan-move {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.plan-move select {
-  flex: 1;
-}
-
-.plan-editor-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.plan-editor-actions .danger {
-  color: var(--error);
-  margin-left: auto;
-}
-
 /* Recipe import */
 
 .import-input {
@@ -1245,23 +872,6 @@ button:disabled {
 .print-calendar .print-cook {
   display: block;
   white-space: normal;
-}
-
-/* A link that must read as an action: styled like a regular button. */
-.plan-print-link {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  text-decoration: none;
-  font-size: 0.9rem;
-  font-weight: 500;
-  white-space: nowrap;
 }
 
 @media print {
@@ -1756,28 +1366,6 @@ button:disabled {
   min-width: 8rem;
 }
 
-.list-row-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.list-row .list-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.list-row-meta {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  font-size: 0.8rem;
-  font-weight: 400;
-  color: var(--text-muted);
-}
-
 /* Bundled OpenMoji line-art icons scale with the surrounding font size.
    The SVG (black strokes on transparency) is used as an alpha mask painted
    with the current text colour, so icons stay legible in dark mode. */
@@ -1804,13 +1392,6 @@ button:disabled {
   height: 1.2em;
   vertical-align: -0.2em;
   object-fit: contain;
-}
-
-.list-preview {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  letter-spacing: normal;
 }
 
 /* Remote access (#142) */

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -180,5 +180,33 @@ describe('PlanPage', () => {
       text: 'Lasagne',
       link: 'https://example.com/r/lasagne',
     });
+  });
+
+  it('closes the suggestions on the first Escape and the dialog on the second', async () => {
+    stubPlanApi([], {
+      recipes: [
+        { text: 'Lasagne', link: null, imageUrl: null, lastCookedAt: DAYS[0], timesCooked: 1 },
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <PlanPage />
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+
+    const addButtons = await screen.findAllByRole('button', { name: /Eintrag hinzufügen/ });
+    const firstDay = addButtons[0];
+    if (firstDay === undefined) throw new Error('no day cell found');
+    await user.click(firstDay);
+    await user.type(await screen.findByLabelText('Gericht oder Link'), 'Lasa');
+    expect(await screen.findByRole('button', { name: /Lasagne/ })).toBeDefined();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Lasagne/ })).toBeNull());
+    expect(screen.getByRole('dialog')).toBeDefined();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });

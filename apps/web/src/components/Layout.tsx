@@ -46,7 +46,7 @@ export function Layout() {
   const tabClass = ({ isActive }: { isActive: boolean }) => cn(TAB, isActive && TAB_ACTIVE);
 
   return (
-    <div className="app">
+    <div className="flex min-h-dvh flex-col">
       {/* Above positioned content (tiles), below the drawer backdrop (z-5). */}
       <header className="sticky top-0 z-4 flex items-center gap-1.5 border-0 border-b border-border bg-card px-2 py-2 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:gap-3 sm:px-4">
         <DropdownMenu>
@@ -135,7 +135,8 @@ export function Layout() {
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
-      <main className="app-main">
+      {/* The weekly plan gets the full width: the week reads at a glance. */}
+      <main className="mx-auto w-full max-w-[44rem] flex-1 p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] has-[>[data-plan-page]]:max-w-[90rem]">
         <Outlet />
       </main>
     </div>

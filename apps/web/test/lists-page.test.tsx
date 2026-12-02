@@ -37,7 +37,7 @@ describe('ListsPage', () => {
 
     expect(await screen.findByText('Wocheneinkauf')).toBeDefined();
     expect(screen.getByText('3 Artikel')).toBeDefined();
-    expect(document.querySelectorAll('.list-preview .openmoji')).toHaveLength(2);
+    expect(document.querySelectorAll('[data-list-preview] .openmoji')).toHaveLength(2);
     // Lists without the summary (e.g. fresh ones) read as empty.
     expect(screen.getByText('Leer')).toBeDefined();
     expect(screen.getByText('Archivierte Listen')).toBeDefined();
@@ -103,8 +103,8 @@ describe('ListsPage', () => {
       color: '#2563eb',
     });
     // The new row shows the icon and the colour dot.
-    expect(document.querySelector('.list-icon .openmoji')).not.toBeNull();
-    const dot = document.querySelector('.list-dot') as HTMLElement;
+    expect(document.querySelector('[data-list-icon] .openmoji')).not.toBeNull();
+    const dot = document.querySelector('[data-list-dot]') as HTMLElement;
     expect(dot.style.background).toContain('37, 99, 235');
   });
 });

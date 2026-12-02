@@ -1,5 +1,10 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { cn } from '@/lib/utils';
 import {
   createPlanEntry,
   deletePlanEntry,
@@ -12,6 +17,13 @@ import {
   type RecipeSuggestion,
 } from '../api/plan';
 import type { HouseholdMember, MealSlot, PlanEntry } from '../api/types';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PlusIcon,
+  PrintIcon,
+  TrashIcon,
+} from '../components/icons';
 import { useT } from '../i18n';
 import { applyPlanEvent } from '../lib/plan-events';
 import { sourceLabel } from '../lib/source';
@@ -184,54 +196,56 @@ function EntryEditor({
       .catch(() => setError(t.common.error));
   }
 
-  // Escape closes the dialog (the suggestion list swallows its own Escape).
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        closeRef.current();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <>
-      <button
-        type="button"
-        className="modal-backdrop"
-        aria-label={t.common.cancel}
-        onClick={onClose}
-      />
-      <div className="modal" role="dialog" aria-modal="true" aria-label={formatDay(date)}>
-        <h3>{formatDay(date)}</h3>
-        <form className="plan-editor" onSubmit={(event) => void onSubmit(event)}>
-          <input
+    <Dialog
+      open
+      onOpenChange={(open, details) => {
+        if (open) {
+          return;
+        }
+        // Escape first closes an open suggestion list, then the dialog.
+        if (details.reason === 'escape-key' && suggestions.length > 0) {
+          details.cancel();
+          setSuggestions([]);
+          setHighlighted(-1);
+          return;
+        }
+        onClose();
+      }}
+    >
+      <DialogContent initialFocus={inputRef} closeLabel={t.common.cancel}>
+        <DialogTitle className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          {formatDay(date)}
+        </DialogTitle>
+        <form className="flex min-w-0 flex-col gap-2.5" onSubmit={(event) => void onSubmit(event)}>
+          <Input
+            ref={inputRef}
             type="text"
             value={value}
             maxLength={500}
             placeholder={t.plan.entryPlaceholder}
             aria-label={t.plan.entryPlaceholder}
-            // biome-ignore lint/a11y/noAutofocus: the editor only opens on an explicit tap.
-            autoFocus
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={onKeyDown}
           />
           {suggestions.length > 0 && (
-            <ul className="plan-suggestions" aria-label={t.plan.recipeSuggestions}>
+            <ul
+              className="m-0 flex max-h-44 list-none flex-col gap-0.5 overflow-y-auto rounded-lg border border-border bg-background p-1"
+              aria-label={t.plan.recipeSuggestions}
+            >
               {suggestions.map((suggestion, index) => (
                 <li key={suggestion.text}>
                   <button
                     type="button"
-                    className={
-                      index === highlighted ? 'plan-suggestion highlighted' : 'plan-suggestion'
-                    }
+                    data-slot="plan-suggestion"
+                    data-highlighted={index === highlighted ? '' : undefined}
+                    className="flex w-full cursor-pointer items-baseline gap-2.5 rounded-md border border-transparent px-2 py-1.5 text-left hover:bg-muted data-highlighted:border-primary data-highlighted:bg-card"
                     onClick={() => pick(suggestion)}
                   >
-                    <span className="plan-suggestion-text">{suggestion.text}</span>
-                    <span className="plan-suggestion-when">
+                    <span className="min-w-0 flex-1 truncate">{suggestion.text}</span>
+                    <span className="text-sm whitespace-nowrap text-muted-foreground">
                       {formatLastCooked(suggestion.lastCookedAt)}
                     </span>
                   </button>
@@ -239,62 +253,70 @@ function EntryEditor({
               ))}
             </ul>
           )}
-          <select
+          <NativeSelect
+            className="w-full"
             aria-label={t.plan.cook}
             value={cookId}
             onChange={(event) => setCookId(event.target.value)}
           >
-            <option value="">{t.plan.noCook}</option>
+            <NativeSelectOption value="">{t.plan.noCook}</NativeSelectOption>
             {members.map((member) => (
-              <option key={member.userId} value={member.userId}>
+              <NativeSelectOption key={member.userId} value={member.userId}>
                 {member.displayName}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
-          <select
+          </NativeSelect>
+          <NativeSelect
+            className="w-full"
             aria-label={t.plan.moveSlot}
             value={targetSlot}
             onChange={(event) => setTargetSlot(event.target.value)}
           >
-            <option value="">{t.plan.noSlot}</option>
+            <NativeSelectOption value="">{t.plan.noSlot}</NativeSelectOption>
             {slots.map((slot) => (
-              <option key={slot.id} value={slot.id}>
+              <NativeSelectOption key={slot.id} value={slot.id}>
                 {slot.name}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
           {entry !== undefined && (
-            <div className="plan-move">
-              <select
-                aria-label={t.plan.moveDay}
-                value={targetDate}
-                onChange={(event) => setTargetDate(event.target.value)}
-              >
-                {(days.includes(entry.date) ? days : [entry.date, ...days]).map((day) => (
-                  <option key={day} value={day}>
-                    {formatDay(day)}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <NativeSelect
+              className="w-full"
+              aria-label={t.plan.moveDay}
+              value={targetDate}
+              onChange={(event) => setTargetDate(event.target.value)}
+            >
+              {(days.includes(entry.date) ? days : [entry.date, ...days]).map((day) => (
+                <NativeSelectOption key={day} value={day}>
+                  {formatDay(day)}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
           )}
-          {error !== undefined && <p className="error">{error}</p>}
-          <div className="plan-editor-actions">
-            <button type="submit" className="primary">
-              {t.common.save}
-            </button>
-            <button type="button" onClick={onClose}>
+          {error !== undefined && <p className="m-0 text-sm text-destructive">{error}</p>}
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <Button type="submit">{t.common.save}</Button>
+            <Button type="button" variant="outline" onClick={onClose}>
               {t.common.cancel}
-            </button>
+            </Button>
             {entry !== undefined && (
-              <button type="button" className="danger" onClick={handleDelete}>
-                {t.plan.delete}
-              </button>
+              // Icon only, like the entry editor's, so the row fits a phone.
+              <Button
+                type="button"
+                variant="destructive"
+                size="icon"
+                className="ml-auto"
+                aria-label={t.plan.delete}
+                title={t.plan.delete}
+                onClick={handleDelete}
+              >
+                <TrashIcon className="size-5" />
+              </Button>
             )}
           </div>
         </form>
-      </div>
-    </>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -363,10 +385,10 @@ export function PlanPage() {
   }, [from, to]);
 
   if (loadFailed) {
-    return <p className="error">{t.common.error}</p>;
+    return <p className="text-sm text-destructive">{t.common.error}</p>;
   }
   if (slots === undefined || entries === undefined) {
-    return <p className="placeholder">{t.common.loading}</p>;
+    return <p className="text-muted-foreground">{t.common.loading}</p>;
   }
 
   const byDay = new Map<string, PlanEntry[]>();
@@ -393,57 +415,94 @@ export function PlanPage() {
   }
 
   return (
-    <section className="plan-page">
-      <header className="plan-header">
-        <h1>{t.plan.title}</h1>
-        <div className="plan-nav">
-          <button
-            type="button"
+    // data-plan-page widens the page container: the week reads at a glance.
+    <section data-plan-page>
+      <header className="mt-1 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="m-0 text-3xl font-bold">{t.plan.title}</h1>
+        {/* Phones: the week controls get their own row under the title. */}
+        <div className="flex basis-full flex-wrap items-center gap-2 sm:flex-1 sm:basis-auto">
+          <Button
+            variant="outline"
+            size="icon"
             aria-label={t.plan.previousWeek}
             onClick={() => setOffset(offset - 1)}
           >
-            ‹
-          </button>
-          <button type="button" onClick={() => setOffset(0)} disabled={offset === 0}>
+            <ChevronLeftIcon />
+          </Button>
+          <Button variant="outline" onClick={() => setOffset(0)} disabled={offset === 0}>
             {t.plan.thisWeek}
-          </button>
-          <button type="button" aria-label={t.plan.nextWeek} onClick={() => setOffset(offset + 1)}>
-            ›
-          </button>
-          <span className="plan-week">{formatWeek(days)}</span>
-          <Link className="plan-print-link" to="/plan/print">
-            🖨 {t.plan.print.action}
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={t.plan.nextWeek}
+            onClick={() => setOffset(offset + 1)}
+          >
+            <ChevronRightIcon />
+          </Button>
+          <span className="text-sm whitespace-nowrap text-muted-foreground">
+            {formatWeek(days)}
+          </span>
+          <Link
+            className={cn(
+              buttonVariants({ variant: 'outline' }),
+              'ml-auto text-foreground no-underline',
+            )}
+            to="/plan/print"
+            aria-label={t.plan.print.action}
+          >
+            <PrintIcon />
+            <span className="hidden sm:inline">{t.plan.print.action}</span>
           </Link>
         </div>
       </header>
 
-      <div className="plan-days">
+      {/* One card per day; on wide screens the days become columns. */}
+      <div className="flex flex-col gap-3 min-[900px]:grid min-[900px]:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
         {days.map((day) => {
           const dayEntries = sortDayEntries(byDay.get(day) ?? [], slots);
           return (
-            <div key={day} className={day === isoDate(new Date()) ? 'plan-day today' : 'plan-day'}>
-              <h2>{formatDay(day)}</h2>
-              <div className="plan-slots">
+            <div
+              key={day}
+              data-today={day === isoDate(new Date()) ? '' : undefined}
+              className="group/day flex flex-col rounded-lg border border-border bg-card px-2.5 pt-2 pb-1 data-today:border-primary"
+            >
+              <h2 className="m-0 border-0 border-b border-border pb-1.5 text-xs font-semibold text-muted-foreground group-data-today/day:text-primary">
+                {formatDay(day)}
+              </h2>
+              <div className="flex flex-1 flex-col">
                 {dayEntries.map((entry) => {
                   const label = entry.slotId === null ? undefined : slotNames.get(entry.slotId);
                   return (
-                    <div key={entry.id} className="plan-cell">
+                    <div
+                      key={entry.id}
+                      className="flex flex-wrap items-start border-0 border-t border-border first:border-t-0"
+                    >
                       <button
                         type="button"
-                        className="plan-entry"
+                        data-slot="plan-entry"
+                        className="flex min-w-0 flex-[1_1_100%] cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-1 py-2 text-left hover:bg-background"
                         onClick={() => setEditor({ date: day, entryId: entry.id })}
                       >
-                        {label !== undefined && <span className="plan-slot-name">{label}</span>}
-                        <span className="plan-entry-text">
+                        {label !== undefined && (
+                          <span className="shrink-0 rounded-full border border-border px-1.5 text-[0.7rem] whitespace-nowrap text-muted-foreground">
+                            {label}
+                          </span>
+                        )}
+                        {/* Label and cook share the top row, the title sits below;
+                            the DOM keeps the title before the cook for screen readers. */}
+                        <span className="order-3 w-full wrap-anywhere">
                           {entry.text ?? (entry.link === null ? '' : sourceLabel(entry.link))}
                         </span>
                         {entry.cookId !== null && (
-                          <span className="plan-cook">{cookNames.get(entry.cookId) ?? ''}</span>
+                          <span className="order-2 ml-auto text-xs whitespace-nowrap text-primary">
+                            {cookNames.get(entry.cookId) ?? ''}
+                          </span>
                         )}
                       </button>
                       {entry.link !== null && (
                         <a
-                          className="plan-source"
+                          className="ml-auto pr-1 pb-1.5 text-xs whitespace-nowrap text-primary no-underline"
                           href={entry.link}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -457,11 +516,15 @@ export function PlanPage() {
                 })}
                 <button
                   type="button"
-                  className="plan-add"
+                  data-slot="plan-add"
+                  className={cn(
+                    'mt-auto flex cursor-pointer items-center justify-center rounded-md p-1.5 text-muted-foreground hover:bg-background hover:text-foreground pointer-coarse:p-2.5',
+                    dayEntries.length > 0 && 'rounded-t-none border-0 border-t border-border',
+                  )}
                   aria-label={`${t.plan.addEntry}: ${formatDay(day)}`}
                   onClick={() => setEditor({ date: day })}
                 >
-                  +
+                  <PlusIcon className="size-4" />
                 </button>
               </div>
             </div>
