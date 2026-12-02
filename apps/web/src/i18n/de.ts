@@ -18,6 +18,8 @@ export const de = {
     import: 'Import',
     stats: 'Statistik',
     settings: 'Einstellungen',
+    menu: 'Menü',
+    account: 'Konto',
   },
   profile: {
     title: 'Profil',

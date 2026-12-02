@@ -105,6 +105,14 @@ export function CheckIcon({ className }: IconProps = {}) {
   );
 }
 
+export function MenuIcon({ className }: IconProps = {}) {
+  return (
+    <Icon className={className}>
+      <path d="M4.5 7h15M4.5 12h15M4.5 17h15" />
+    </Icon>
+  );
+}
+
 export function CloseIcon({ className }: IconProps = {}) {
   return (
     <Icon className={className}>

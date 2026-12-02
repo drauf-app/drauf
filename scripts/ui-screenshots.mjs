@@ -43,6 +43,7 @@ const SCREENS = [
   '6-members',
   '7-tiles',
   '8-suggestions',
+  '9-menu',
 ];
 const SCHEMES = ['light', 'dark'];
 
@@ -412,6 +413,11 @@ async function capture(name) {
       'suggestion tiles',
     );
     await shot('8-suggestions');
+
+    await navigate(`/lists/${listId}`);
+    await clickAt(`document.querySelector('[aria-label="Menü"]')`, 'page menu');
+    await waitFor(() => evaluate(`!!document.querySelector('[role=menu]')`), 'header menu');
+    await shot('9-menu');
 
     report[scheme] = {
       externalRequests: external,
