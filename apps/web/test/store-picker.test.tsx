@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { StoreWithOrder } from '../src/api/types';
@@ -23,7 +23,7 @@ describe('StorePicker', () => {
     expect(trigger.textContent).toBe('');
     await user.click(trigger);
 
-    const items = screen.getAllByRole('menuitemradio');
+    const items = await screen.findAllByRole('menuitemradio');
     expect(items.map((item) => item.textContent)).toEqual(['Standard', 'Rewe', 'Kaufland']);
     expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual([
       'true',
@@ -33,7 +33,7 @@ describe('StorePicker', () => {
 
     await user.click(screen.getByRole('menuitemradio', { name: 'Kaufland' }));
     expect(onSelect).toHaveBeenCalledWith('kaufland');
-    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
   it('names the selected store on the trigger and switches back to Standard', async () => {
@@ -45,11 +45,12 @@ describe('StorePicker', () => {
     expect(trigger.textContent).toBe('Rewe');
     await user.click(trigger);
     // Picking the current store again changes nothing.
-    await user.click(screen.getByRole('menuitemradio', { name: 'Rewe' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Rewe' }));
     expect(onSelect).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 
     await user.click(trigger);
-    await user.click(screen.getByRole('menuitemradio', { name: 'Standard' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Standard' }));
     expect(onSelect).toHaveBeenCalledWith(null);
   });
 
@@ -57,8 +58,8 @@ describe('StorePicker', () => {
     render(<StorePicker stores={STORES} selectedId={null} onSelect={() => {}} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Laden: Standard' }));
-    expect(screen.getByRole('menu')).toBeDefined();
+    expect(await screen.findByRole('menu')).toBeDefined();
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 });

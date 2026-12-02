@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -505,9 +505,7 @@ describe('ListPage', () => {
 
     // A typed comma list lands as several modifiers at once.
     expect(JSON.parse(patched[0] ?? '{}')).toEqual({ variant: 'Lays, Paprika' });
-    expect(
-      await screen.findByText('Lays, Paprika', { selector: '.entry-name .entry-variant' }),
-    ).toBeDefined();
+    expect(await screen.findByText('Lays, Paprika', { selector: '[data-variant]' })).toBeDefined();
 
     // The catalogue variety joins the list instead of replacing it …
     await user.click(screen.getByRole('button', { name: 'Spaghetti' }));
@@ -545,7 +543,7 @@ describe('ListPage', () => {
     await user.type(await screen.findByLabelText('Was brauchst du?'), '2 Eier');
     await user.click(screen.getByRole('button', { name: 'Drauf!' }));
 
-    expect(await screen.findByText('Eier', { selector: '.entry-name' })).toBeDefined();
+    expect(await screen.findByText('Eier', { selector: '[data-entry-name]' })).toBeDefined();
     expect(pendingOps()).toHaveLength(1);
     expect(pendingOps()[0]).toMatchObject({
       type: 'entry.add',
@@ -602,7 +600,7 @@ describe('entry editing', () => {
       unit: 'g',
     });
     expect(await screen.findByText('Bio')).toBeDefined();
-    expect(screen.getByText('500 g', { selector: '.entry-quantity' })).toBeDefined();
+    expect(screen.getByText('500 g', { selector: '[data-quantity]' })).toBeDefined();
     expect(screen.queryByLabelText('Name')).toBeNull();
   });
 
@@ -618,8 +616,14 @@ describe('entry editing', () => {
     const user = userEvent.setup();
 
     await screen.findByText('Milch');
-    await user.click(screen.getByRole('button', { name: 'Aktionen' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Bearbeiten' }));
+    // By keyboard: once the menu closes, focus is in the name field.
+    screen.getByRole('button', { name: 'Aktionen' }).focus();
+    await user.keyboard('{Enter}');
+    (await screen.findByRole('menuitem', { name: 'Bearbeiten' })).focus();
+    await user.keyboard('{Enter}');
+    const nameField = screen.getByLabelText('Name der Liste');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(document.activeElement).toBe(nameField);
     await user.click(screen.getByRole('button', { name: 'Icon wählen' }));
     await user.click(screen.getByRole('button', { name: '🎁' }));
     await user.click(screen.getByRole('button', { name: 'Blau' }));
@@ -628,7 +632,7 @@ describe('entry editing', () => {
     // Only the changed fields travel; the name stayed untouched.
     expect(JSON.parse(patched[0] ?? '{}')).toEqual({ icon: '🎁', color: '#2563eb' });
     // The header shows the picked icon once saved.
-    expect(document.querySelector('h1 .list-icon .openmoji')).not.toBeNull();
+    expect(document.querySelector('h1 [data-list-icon] .openmoji')).not.toBeNull();
   });
 
   it('picks an item icon from the bundled set and sends it with the patch', async () => {
@@ -736,9 +740,9 @@ describe('tile view', () => {
     await user.click(screen.getByRole('button', { name: 'Als Kacheln anzeigen' }));
 
     expect(localStorage.getItem('drauf.list-view')).toBe('tiles');
-    expect(document.querySelector('.entries.tiles')).not.toBeNull();
+    expect(document.querySelector('[data-view="tiles"]')).not.toBeNull();
     // Scoped to the tile: the category header carries its own icon now (#71).
-    const icon = document.querySelector('.entries.tiles .openmoji') as HTMLElement;
+    const icon = document.querySelector('[data-view="tiles"] .openmoji') as HTMLElement;
     expect(icon.style.getPropertyValue('--openmoji-url')).toBe('url(/openmoji/1F95B.svg)');
 
     await user.click(screen.getByRole('button', { name: 'Abhaken: Milch' }));
@@ -751,7 +755,7 @@ describe('tile view', () => {
     renderListPage();
 
     await screen.findByText('Milch');
-    expect(document.querySelector('.entries.tiles')).not.toBeNull();
+    expect(document.querySelector('[data-view="tiles"]')).not.toBeNull();
   });
 });
 
@@ -810,7 +814,7 @@ describe('flags and the details editor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Dringend' }));
     expect(JSON.parse(patched[0] ?? '{}')).toEqual({ flags: 'Dringend' });
-    expect(await screen.findByText('Dringend', { selector: '.entry-flag' })).toBeDefined();
+    expect(await screen.findByText('Dringend', { selector: '[data-flag]' })).toBeDefined();
 
     await user.click(screen.getByRole('button', { name: 'Angebot' }));
     expect(JSON.parse(patched[1] ?? '{}')).toEqual({ flags: 'Dringend, Angebot' });
@@ -932,7 +936,7 @@ describe('deleting through the editor', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Aktionen' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Mitglieder' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Mitglieder' }));
     const resi = screen.getByLabelText('Mitglied: Resi') as HTMLInputElement;
     expect(resi.checked).toBe(false);
     // An existing member shows checked — the assertion the 0.1.21 bug needed.
@@ -969,13 +973,13 @@ describe('deleting through the editor', () => {
     // The summary counts all 25, the section renders only the newest 20.
     await user.click(screen.getByText(/Zuletzt gekauft/));
     expect(screen.getByText('(25)')).toBeTruthy();
-    expect(container.querySelectorAll('.recent .entry')).toHaveLength(20);
+    expect(container.querySelectorAll('[data-recent] [data-entry]')).toHaveLength(20);
     expect(screen.getByText(/Nur die letzten 20/)).toBeTruthy();
 
-    // Flags disappear on bought items (CSS hides them; the class is the hook).
-    const flagged = screen.getByText('Artikel 24').closest('.entry');
-    expect(flagged?.className).toContain('checked');
-    expect(flagged?.querySelector('.entry-flag')).not.toBeNull();
+    // Flags are shopping aids: bought items don't render them.
+    const flagged = screen.getByText('Artikel 24').closest('[data-entry]');
+    expect(flagged?.hasAttribute('data-checked')).toBe(true);
+    expect(flagged?.querySelector('[data-flag]')).toBeNull();
   });
 
   it('reverts the optimistic member toggle when the write fails', async () => {
@@ -1012,7 +1016,7 @@ describe('deleting through the editor', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Aktionen' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Mitglieder' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Mitglieder' }));
     await user.click(screen.getByLabelText('Mitglied: Resi'));
 
     // The server's truth wins: the box falls back to unchecked, with an error.

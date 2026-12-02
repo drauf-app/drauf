@@ -27,9 +27,9 @@ function Icon({ children, className }: IconProps & { children: ReactNode }) {
   );
 }
 
-export function MoreIcon() {
+export function MoreIcon({ className }: IconProps = {}) {
   return (
-    <Icon>
+    <Icon className={className}>
       <circle cx="5" cy="12" r="1.9" fill="currentColor" stroke="none" />
       <circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none" />
       <circle cx="19" cy="12" r="1.9" fill="currentColor" stroke="none" />
@@ -37,17 +37,17 @@ export function MoreIcon() {
   );
 }
 
-export function EditIcon() {
+export function EditIcon({ className }: IconProps = {}) {
   return (
-    <Icon>
+    <Icon className={className}>
       <path d="M4 20l1.4-4.6L16.8 4a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.6 18.6 4 20z" />
     </Icon>
   );
 }
 
-export function MembersIcon() {
+export function MembersIcon({ className }: IconProps = {}) {
   return (
-    <Icon>
+    <Icon className={className}>
       <circle cx="9" cy="8" r="3.2" />
       <path d="M3.4 19.2c0-3 2.6-4.7 5.6-4.7s5.6 1.7 5.6 4.7" />
       <circle cx="16.8" cy="9.2" r="2.6" />
@@ -56,9 +56,9 @@ export function MembersIcon() {
   );
 }
 
-export function PrintIcon() {
+export function PrintIcon({ className }: IconProps = {}) {
   return (
-    <Icon>
+    <Icon className={className}>
       <path d="M7 8V3h10v5" />
       <rect x="4" y="8" width="16" height="7" rx="2" />
       <rect x="7" y="15" width="10" height="6" />
@@ -66,9 +66,9 @@ export function PrintIcon() {
   );
 }
 
-export function ArchiveIcon() {
+export function ArchiveIcon({ className }: IconProps = {}) {
   return (
-    <Icon>
+    <Icon className={className}>
       <rect x="3" y="4" width="18" height="4" rx="1" />
       <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
       <path d="M10 12.5h4" />
@@ -76,9 +76,9 @@ export function ArchiveIcon() {
   );
 }
 
-export function CartIcon() {
+export function CartIcon({ className }: IconProps = {}) {
   return (
-    <Icon>
+    <Icon className={className}>
       <circle cx="9.5" cy="20" r="1.4" />
       <circle cx="17.5" cy="20" r="1.4" />
       <path d="M3 4h2.2l2.3 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20.5 8H6" />
@@ -86,9 +86,9 @@ export function CartIcon() {
   );
 }
 
-export function StoreIcon() {
+export function StoreIcon({ className }: IconProps = {}) {
   return (
-    <Icon>
+    <Icon className={className}>
       <path d="M4 9.5 5.5 4h13L20 9.5" />
       <path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0" />
       <path d="M5.5 12.2V20h13v-7.8" />
@@ -121,13 +121,35 @@ export function ChevronRightIcon({ className }: IconProps = {}) {
   );
 }
 
-export function TrashIcon() {
+export function TrashIcon({ className }: IconProps = {}) {
   return (
-    <Icon>
+    <Icon className={className}>
       <path d="M4 7h16" />
       <path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
       <path d="M6.2 7l.9 12.1a1 1 0 0 0 1 .9h7.8a1 1 0 0 0 1-.9L17.8 7" />
       <path d="M10 11v6M14 11v6" />
+    </Icon>
+  );
+}
+
+export function RowsIcon({ className }: IconProps = {}) {
+  return (
+    <Icon className={className}>
+      <path d="M8.5 6.5H20M8.5 12H20M8.5 17.5H20" />
+      <circle cx="4.5" cy="6.5" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="4.5" cy="17.5" r="1.1" fill="currentColor" stroke="none" />
+    </Icon>
+  );
+}
+
+export function TilesIcon({ className }: IconProps = {}) {
+  return (
+    <Icon className={className}>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
     </Icon>
   );
 }

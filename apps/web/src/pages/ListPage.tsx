@@ -1,6 +1,18 @@
 import { normalizeItemName, splitVariants } from '@drauf/shared';
-import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { cn } from '@/lib/utils';
 import {
   type AddEntryInput,
   addEntry,
@@ -34,10 +46,13 @@ import { ItemIcon } from '../components/ItemIcon';
 import {
   ArchiveIcon,
   CartIcon,
+  CheckIcon,
   EditIcon,
   MembersIcon,
   MoreIcon,
   PrintIcon,
+  RowsIcon,
+  TilesIcon,
   TrashIcon,
 } from '../components/icons';
 import { QuickAdd } from '../components/QuickAdd';
@@ -56,6 +71,10 @@ import { type SyncEvent, useSync } from '../lib/sync';
 
 /** Keep in sync with the i18n list.recentMore wording. */
 const RECENT_LIMIT = 20;
+
+/** View toggle items: muted until pressed, then tinted in the accent. */
+const VIEW_ITEM =
+  'px-2.5 text-muted-foreground aria-pressed:bg-accent aria-pressed:text-primary hover:text-foreground aria-pressed:hover:text-primary';
 
 const NEEDED_WEEKDAY = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
 const NEEDED_DATE = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit' });
@@ -145,61 +164,116 @@ interface EntryRowProps {
   /** The entry's store, when it is bound to one other than the selected store. */
   storeName?: string | undefined;
   onToggle: (entry: EntryView) => void;
-  onDelete: (entry: EntryView) => void;
   onEdit: (entry: EntryView) => void;
 }
 
-function EntryRow({ entry, storeName, onToggle, onDelete, onEdit }: EntryRowProps) {
+/** Shopping flag ("Angebot"): an amber pill, hidden once the item is bought. */
+function FlagBadge({ flag }: { flag: string }) {
+  return (
+    <Badge
+      data-flag=""
+      className="h-auto bg-amber-600/15 px-1.5 py-0 align-middle text-[0.7rem] font-semibold text-amber-700 dark:text-amber-400"
+    >
+      {flag}
+    </Badge>
+  );
+}
+
+/** Small outlined pill after the name: "needed by" date or another store. */
+function MetaBadge({ children, dashed }: { children: ReactNode; dashed?: boolean }) {
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        'h-auto px-1.5 py-0 align-middle text-[0.7rem] font-normal text-muted-foreground',
+        dashed === true && 'border-dashed',
+      )}
+    >
+      {children}
+    </Badge>
+  );
+}
+
+function CategorizingHint() {
+  const t = useT();
+  return (
+    <span className="animate-pulse text-xs text-muted-foreground italic motion-reduce:animate-none">
+      {t.list.categorizing}
+    </span>
+  );
+}
+
+function EntryRow({ entry, storeName, onToggle, onEdit }: EntryRowProps) {
   const t = useT();
   const checked = entry.checkedAt !== null;
   const quantities = formatQuantities(entry.quantities);
   const neededBy = checked ? undefined : neededByDate(entry);
   return (
-    <li className={checked ? 'entry checked' : 'entry'}>
+    <li
+      data-entry=""
+      data-checked={checked ? '' : undefined}
+      className="flex items-center rounded-lg border border-border bg-card pr-1"
+    >
       <button
         type="button"
-        className="entry-main"
+        data-slot="entry-toggle"
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         aria-label={checked ? t.list.uncheckEntry : t.list.checkEntry}
         onClick={() => onToggle(entry)}
       >
-        <span className="entry-check" aria-hidden="true">
-          {checked ? '✓' : ''}
-        </span>
-        <span className="entry-text">
-          <span className="entry-name">
-            {entry.name}
-            {entry.variant !== null && <span className="entry-variant"> {entry.variant}</span>}
-            {splitVariants(entry.flags).map((flag) => (
-              <span key={flag} className="entry-flag">
-                {flag}
-              </span>
-            ))}
-            {neededBy !== undefined && (
-              <span className="entry-needed">{neededByLabel(neededBy)}</span>
-            )}
-            {storeName !== undefined && <span className="entry-store">{storeName}</span>}
-          </span>
-          {entry.note !== null && <span className="entry-note">{entry.note}</span>}
-          {entry.categorizing === true && entry.categoryId === null && (
-            <span className="categorizing-hint">{t.list.categorizing}</span>
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-border text-primary-foreground',
+            checked && 'border-primary bg-primary',
           )}
+        >
+          {checked && <CheckIcon className="size-4" />}
         </span>
-        {quantities !== '' && <span className="entry-quantity">{quantities}</span>}
+        <span className="flex min-w-0 flex-col">
+          <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+            <span
+              data-entry-name=""
+              className={cn(checked && 'text-muted-foreground line-through')}
+            >
+              {entry.name}
+            </span>
+            {entry.variant !== null && (
+              <span data-variant="" className="text-sm text-muted-foreground">
+                {entry.variant}
+              </span>
+            )}
+            {!checked &&
+              splitVariants(entry.flags).map((flag) => <FlagBadge key={flag} flag={flag} />)}
+            {neededBy !== undefined && <MetaBadge>{neededByLabel(neededBy)}</MetaBadge>}
+            {storeName !== undefined && <MetaBadge dashed>{storeName}</MetaBadge>}
+          </span>
+          {entry.note !== null && (
+            <span className="text-sm text-muted-foreground">{entry.note}</span>
+          )}
+          {entry.categorizing === true && entry.categoryId === null && <CategorizingHint />}
+        </span>
+        {quantities !== '' && (
+          <span data-quantity="" className="ml-auto text-muted-foreground tabular-nums">
+            {quantities}
+          </span>
+        )}
       </button>
-      <button
-        type="button"
-        className="icon-button"
+      <Button
+        variant="ghost"
+        size="icon"
+        className="text-muted-foreground hover:bg-accent hover:text-primary"
         aria-label={`${t.list.editEntry}: ${entry.name}`}
         onClick={() => onEdit(entry)}
       >
-        ✎
-      </button>
+        <EditIcon className="size-[18px]" />
+      </Button>
     </li>
   );
 }
 
-/** Tile variant of an entry: tap checks off, corner buttons edit/delete. */
-function EntryTile({ entry, storeName, onToggle, onDelete, onEdit }: EntryRowProps) {
+/** Tile variant of an entry: tap checks off, the corner button edits. */
+function EntryTile({ entry, storeName, onToggle, onEdit }: EntryRowProps) {
   const t = useT();
   const checked = entry.checkedAt !== null;
   const quantities = formatQuantities(entry.quantities);
@@ -212,49 +286,72 @@ function EntryTile({ entry, storeName, onToggle, onDelete, onEdit }: EntryRowPro
   ]
     .filter((part) => part !== '')
     .join(' · ');
+  // Tinted card (#96): the mono icons paint in currentColor, so the same
+  // line art renders light-on-green at tile size.
   return (
-    <li className={checked ? 'tile checked' : 'tile'}>
+    <li
+      data-entry=""
+      data-checked={checked ? '' : undefined}
+      className={cn(
+        'relative flex rounded-lg bg-(--tile-bg) text-(--tile-fg)',
+        checked && 'opacity-55 saturate-50',
+      )}
+    >
       <button
         type="button"
-        className="tile-main"
+        data-slot="tile-toggle"
+        className="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 rounded-lg px-2 pt-2.5 pb-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         aria-label={
           checked ? `${t.list.uncheckEntry}: ${entry.name}` : `${t.list.checkEntry}: ${entry.name}`
         }
         onClick={() => onToggle(entry)}
       >
-        <span className="tile-icon" aria-hidden="true">
-          {checked ? '✓' : entry.icon !== null ? <ItemIcon icon={entry.icon} /> : ''}
+        {/* One fixed icon slot: every tile shares the same vertical rhythm. */}
+        <span
+          className="flex h-[2.9rem] items-center justify-center text-[2.6rem] leading-none"
+          aria-hidden="true"
+        >
+          {checked ? (
+            <CheckIcon className="size-9" />
+          ) : entry.icon !== null ? (
+            <ItemIcon icon={entry.icon} />
+          ) : null}
         </span>
-        <span className="tile-name">{entry.name}</span>
-        {meta !== '' && <span className="tile-meta">{meta}</span>}
+        <span
+          className={cn(
+            'line-clamp-2 text-center text-sm leading-tight font-semibold [overflow-wrap:break-word] hyphens-auto',
+            checked && 'line-through',
+          )}
+        >
+          {entry.name}
+        </span>
+        {meta !== '' && (
+          <span className="max-w-full truncate text-xs text-(--tile-fg-muted)">{meta}</span>
+        )}
         {entry.note !== null && (
-          <span className="tile-note">
+          <span className="max-w-full truncate text-xs text-(--tile-fg-muted)">
             <ItemIcon icon="📝" /> {entry.note}
           </span>
         )}
-        {entry.categorizing === true && entry.categoryId === null && (
-          <span className="categorizing-hint">{t.list.categorizing}</span>
-        )}
-        {entry.flags !== null && (
-          <span className="tile-flags">
+        {entry.categorizing === true && entry.categoryId === null && <CategorizingHint />}
+        {entry.flags !== null && !checked && (
+          <span className="flex flex-wrap justify-center gap-1">
             {splitVariants(entry.flags).map((flag) => (
-              <span key={flag} className="entry-flag">
-                {flag}
-              </span>
+              <FlagBadge key={flag} flag={flag} />
             ))}
           </span>
         )}
       </button>
-      <span className="tile-actions">
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={`${t.list.editEntry}: ${entry.name}`}
-          onClick={() => onEdit(entry)}
-        >
-          ✎
-        </button>
-      </span>
+      {/* Out of the card's visual weight: faint until hovered, always tappable. */}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="absolute top-0.5 right-0.5 text-(--tile-fg) opacity-60 hover:bg-white/20 hover:text-(--tile-fg) hover:opacity-100 focus-visible:opacity-100 pointer-coarse:size-9"
+        aria-label={`${t.list.editEntry}: ${entry.name}`}
+        onClick={() => onEdit(entry)}
+      >
+        <EditIcon className="size-3.5" />
+      </Button>
     </li>
   );
 }
@@ -282,30 +379,7 @@ export function ListPage() {
   const [actionFailed, setActionFailed] = useState(false);
   const [householdMembers, setHouseholdMembers] = useState<HouseholdMember[]>([]);
   const [showMembers, setShowMembers] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!menuOpen) {
-      return;
-    }
-    function onPointerDown(event: PointerEvent): void {
-      if (menuRef.current !== null && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    }
-    function onKeyDown(event: KeyboardEvent): void {
-      if (event.key === 'Escape') {
-        setMenuOpen(false);
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [menuOpen]);
+  const keepFocusAfterMenu = useRef(false);
   const [editing, setEditing] = useState<{ name: string; icon: string; color: string }>();
   const [editingId, setEditingId] = useState<string>();
   const [listView, setListView] = useState<'rows' | 'tiles'>(loadListView);
@@ -628,7 +702,10 @@ export function ListPage() {
   function renderEntry(entry: EntryView) {
     if (entry.id === editingId) {
       return (
-        <li key={entry.id} className="entry entry-editing">
+        <li
+          key={entry.id}
+          className="col-span-full rounded-lg border border-border bg-card px-3 py-2.5"
+        >
           <EntryEditForm
             entry={entry}
             categories={categories}
@@ -656,36 +733,66 @@ export function ListPage() {
         entry={entry}
         storeName={storeName}
         onToggle={handleToggle}
-        onDelete={handleDelete}
         onEdit={(target) => setEditingId(target.id)}
       />
     );
   }
 
-  const entriesClass = listView === 'tiles' ? 'entries tiles' : 'entries';
+  const view = listView === 'tiles' ? 'tiles' : 'rows';
+  const entriesClass =
+    listView === 'tiles'
+      ? 'm-0 grid list-none grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-2 p-0'
+      : 'm-0 flex list-none flex-col gap-1.5 p-0';
+  const isOwner = auth.user?.id === list.ownerId;
+
+  function renderGroup(group: (typeof groups)[number], muted = false) {
+    return (
+      <div key={group.category?.id ?? 'uncategorized'}>
+        <h2
+          className={cn(
+            'mt-4 mb-1.5 flex items-center gap-1.5 text-[0.8rem] font-semibold tracking-wide text-muted-foreground uppercase',
+            muted && 'opacity-75',
+          )}
+        >
+          {group.category?.icon != null && <ItemIcon icon={group.category.icon} />}
+          {group.category?.name ?? t.list.uncategorized}
+        </h2>
+        <ul data-view={view} className={entriesClass}>
+          {group.entries.map(renderEntry)}
+        </ul>
+      </div>
+    );
+  }
 
   return (
-    <section className="list-page">
-      <header className="list-header">
+    // Bottom padding leaves room for the sticky quick-add bar.
+    <section className="pb-28">
+      {/* Phones: toolbar on top, the title below at full width (an iOS large
+          title). From sm up: one row, title first. */}
+      <header className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
         {editing === undefined ? (
-          <h1>
+          <h1 className="order-last m-0 flex min-w-0 basis-full items-center gap-2 text-3xl leading-tight font-bold tracking-tight [overflow-wrap:anywhere] sm:order-none sm:flex-1 sm:basis-auto">
             {list.icon !== null && (
-              <span className="list-icon">
+              <span data-list-icon="" className="inline-flex">
                 <ItemIcon icon={list.icon} />
               </span>
             )}
             {list.name}
           </h1>
         ) : (
-          <form className="rename-form" onSubmit={handleListSave}>
+          <form
+            className="order-last flex basis-full flex-wrap items-center gap-2 sm:order-none sm:flex-1 sm:basis-auto"
+            onSubmit={handleListSave}
+          >
             <IconPicker
               value={editing.icon}
               clearLabel={t.lists.noIcon}
               pickLabel={t.lists.pickIcon}
               onChange={(icon) => setEditing({ ...editing, icon })}
             />
-            <input
+            <Input
               type="text"
+              className="w-auto min-w-40 flex-1"
               value={editing.name}
               maxLength={100}
               aria-label={t.list.listName}
@@ -693,135 +800,126 @@ export function ListPage() {
               autoFocus
               onChange={(event) => setEditing({ ...editing, name: event.target.value })}
             />
-            <button type="submit">{t.common.save}</button>
+            <Button type="submit">{t.common.save}</Button>
             <ColorSwatches
               value={editing.color}
               onChange={(color) => setEditing({ ...editing, color })}
             />
           </form>
         )}
-        {stores.length > 0 && (
-          <StorePicker
-            stores={stores}
-            selectedId={selectedStore?.id ?? null}
-            onSelect={(storeId) => handleStoreChange(storeId ?? '')}
-          />
-        )}
-        <div className="view-toggle">
-          <button
-            type="button"
-            className={listView === 'rows' ? 'active' : undefined}
-            aria-label={t.list.viewRows}
-            aria-pressed={listView === 'rows'}
-            onClick={() => switchView('rows')}
+        <div className="ml-auto flex items-center gap-2">
+          {stores.length > 0 && (
+            <StorePicker
+              stores={stores}
+              selectedId={selectedStore?.id ?? null}
+              onSelect={(storeId) => handleStoreChange(storeId ?? '')}
+            />
+          )}
+          <ToggleGroup
+            variant="outline"
+            spacing={0}
+            value={[listView]}
+            onValueChange={(values) => {
+              // Tapping the pressed item would empty the group; a view stays set.
+              const next = values[0];
+              if (next === 'rows' || next === 'tiles') switchView(next);
+            }}
           >
-            ☰
-          </button>
-          <button
-            type="button"
-            className={listView === 'tiles' ? 'active' : undefined}
-            aria-label={t.list.viewTiles}
-            aria-pressed={listView === 'tiles'}
-            onClick={() => switchView('tiles')}
-          >
-            ▦
-          </button>
-        </div>
-        <div className="menu-wrap" ref={menuRef}>
-          <button
-            type="button"
-            className="menu-trigger"
-            aria-label={t.list.menu}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((previous) => !previous)}
-          >
-            <MoreIcon />
-          </button>
-          {menuOpen && (
-            <div className="menu" role="menu" aria-label={t.list.menu}>
-              <button
-                type="button"
-                role="menuitem"
+            <ToggleGroupItem value="rows" aria-label={t.list.viewRows} className={VIEW_ITEM}>
+              <RowsIcon className="size-5" />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="tiles" aria-label={t.list.viewTiles} className={VIEW_ITEM}>
+              <TilesIcon className="size-5" />
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="aria-expanded:border-primary/40 aria-expanded:text-primary"
+                  aria-label={t.list.menu}
+                />
+              }
+            >
+              <MoreIcon className="size-5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-auto min-w-52"
+              aria-label={t.list.menu}
+              // "Bearbeiten" focuses the name field; don't pull focus back.
+              finalFocus={() => {
+                const keep = !keepFocusAfterMenu.current;
+                keepFocusAfterMenu.current = false;
+                return keep;
+              }}
+            >
+              <DropdownMenuItem
                 onClick={() => {
-                  setMenuOpen(false);
+                  keepFocusAfterMenu.current = true;
                   setEditing({ name: list.name, icon: list.icon ?? '', color: list.color ?? '' });
                 }}
               >
                 <EditIcon />
                 {t.list.rename}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setShowMembers((previous) => !previous);
-                }}
-              >
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setShowMembers((previous) => !previous)}>
                 <MembersIcon />
                 {t.list.members}
-              </button>
-              <Link
-                role="menuitem"
-                to={`/lists/${listId}/print`}
-                onClick={() => setMenuOpen(false)}
-              >
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link to={`/lists/${listId}/print`} />}>
                 <PrintIcon />
                 {t.list.print.action}
-              </Link>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
-                  handleArchive();
-                }}
-              >
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleArchive}>
                 <ArchiveIcon />
                 {list.archived ? t.list.unarchive : t.list.archive}
-              </button>
-              {auth.user?.id === list.ownerId && (
+              </DropdownMenuItem>
+              {isOwner && (
                 <>
-                  <hr className="menu-separator" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="danger"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      handleDeleteList();
-                    }}
-                  >
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={handleDeleteList}>
                     <TrashIcon />
                     {t.list.delete}
-                  </button>
+                  </DropdownMenuItem>
                 </>
               )}
-            </div>
-          )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
       {showMembers && (
-        <section className="list-members">
+        // Share a list per household member (#129, L2).
+        <section className="mb-3 flex flex-col rounded-lg border border-border bg-card">
           {householdMembers.map((member) => {
             const isMember = list.members.some((user) => user.userId === member.userId);
-            const isOwner = member.userId === list.ownerId;
+            const isListOwner = member.userId === list.ownerId;
             // The API enforces owner-only too; others see the panel read-only.
-            const canEdit = auth.user?.id === list.ownerId && !isOwner;
+            const canEdit = isOwner && !isListOwner;
             return (
-              <label key={member.userId} className="list-member">
+              <label
+                key={member.userId}
+                className="flex flex-row items-center gap-3 border-0 border-t border-border px-3 py-2 text-[0.95rem] text-foreground first:border-t-0"
+              >
+                <Avatar name={member.displayName} userId={member.userId} url={member.avatarUrl} />
+                <span className="flex-1">
+                  {member.displayName}
+                  {isListOwner && (
+                    <span className="ml-2 text-xs text-muted-foreground">{t.list.owner}</span>
+                  )}
+                </span>
                 <input
                   type="checkbox"
+                  data-slot="member-toggle"
+                  className="size-5 accent-primary disabled:opacity-50"
                   checked={isMember}
                   disabled={!canEdit}
                   aria-label={`${t.list.memberToggle}: ${member.displayName}`}
                   onChange={() => handleMemberToggle(member.userId, isMember)}
                 />
-                <Avatar name={member.displayName} userId={member.userId} url={member.avatarUrl} />
-                <span>{member.displayName}</span>
-                {isOwner && <span className="list-member-owner">{t.list.owner}</span>}
               </label>
             );
           })}
@@ -831,29 +929,16 @@ export function ListPage() {
       {actionFailed && <p className="error">{t.common.error}</p>}
 
       {groups.length === 0 && (
-        <div className="list-empty">
-          <CartIcon />
-          <p className="list-empty-title">
+        // Centered, like the iOS "Alles erledigt" view.
+        <div className="mt-14 mb-12 flex flex-col items-center text-center text-muted-foreground">
+          <CartIcon className="size-12 opacity-55" />
+          <p className="mt-3.5 mb-0.5 text-[1.05rem] font-semibold text-foreground">
             {entries.length === 0 ? t.list.emptyTitle : t.list.allDoneTitle}
           </p>
-          <p className="list-empty-hint">
-            {entries.length === 0 ? t.list.emptyHint : t.list.allDoneHint}
-          </p>
+          <p className="m-0">{entries.length === 0 ? t.list.emptyHint : t.list.allDoneHint}</p>
         </div>
       )}
-      {carriedGroups.map((group) => (
-        <div key={group.category?.id ?? 'uncategorized'} className="category-group">
-          <h2>
-            {group.category?.icon != null && (
-              <>
-                <ItemIcon icon={group.category.icon} />{' '}
-              </>
-            )}
-            {group.category?.name ?? t.list.uncategorized}
-          </h2>
-          <ul className={entriesClass}>{group.entries.map(renderEntry)}</ul>
-        </div>
-      ))}
+      {carriedGroups.map((group) => renderGroup(group))}
 
       {[
         { key: 'excluded', heading: t.list.notInStore, items: excludedGroups },
@@ -861,36 +946,31 @@ export function ListPage() {
       ].map(
         (block) =>
           block.items.length > 0 && (
-            <section key={block.key} className="excluded-block">
-              {/* The grouping carries the doubt; the entries stay fully usable. */}
-              <h2 className="excluded-heading">{block.heading}</h2>
-              {block.items.map((group) => (
-                <div
-                  key={group.category?.id ?? 'uncategorized'}
-                  className={`category-group ${block.key}`}
-                >
-                  <h2>
-                    {group.category?.icon != null && (
-                      <>
-                        <ItemIcon icon={group.category.icon} />{' '}
-                      </>
-                    )}
-                    {group.category?.name ?? t.list.uncategorized}
-                  </h2>
-                  <ul className={entriesClass}>{group.entries.map(renderEntry)}</ul>
-                </div>
-              ))}
+            // The grouping carries the doubt (#115): muted headings over a
+            // dashed rule, while the entries stay fully usable.
+            <section
+              key={block.key}
+              className="mt-6 border-0 border-t border-dashed border-border pt-2.5"
+            >
+              <h2 className="m-0 text-sm font-medium text-muted-foreground italic">
+                {block.heading}
+              </h2>
+              {block.items.map((group) => renderGroup(group, true))}
             </section>
           ),
       )}
 
       {recent.length > 0 && (
-        <details className="recent">
-          <summary>
-            {t.list.recent} <span className="recent-count">({recent.length})</span>
+        <details data-recent="" className="mt-6 text-muted-foreground">
+          <summary className="mb-2 cursor-pointer">
+            {t.list.recent} <span className="text-[0.85em]">({recent.length})</span>
           </summary>
-          <ul className={entriesClass}>{recent.slice(0, RECENT_LIMIT).map(renderEntry)}</ul>
-          {recent.length > RECENT_LIMIT && <p className="recent-more">{t.list.recentMore}</p>}
+          <ul data-view={view} className={entriesClass}>
+            {recent.slice(0, RECENT_LIMIT).map(renderEntry)}
+          </ul>
+          {recent.length > RECENT_LIMIT && (
+            <p className="mt-2 mb-0 text-[0.8rem]">{t.list.recentMore}</p>
+          )}
         </details>
       )}
 
