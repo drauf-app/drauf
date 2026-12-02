@@ -46,6 +46,10 @@ the components in `apps/web/src/components/ui/`.
 - **Stylesheets:** `tailwind.css` is the entry. Until the last screen has
   migrated, Tailwind's global reset (Preflight) stays off and `styles.css`
   sits in its own lower layer, so screens not yet migrated look as before.
+  Without Preflight, elements keep the browser's border defaults: give every
+  border a colour (`border border-border`, not just `border`), and clear the
+  other sides before a dashed or one-sided border (`border-0 border-t
+  border-dashed`). `divide-*` doesn't work yet; put the border on the rows.
 
 Adding a component with the shadcn CLI copies its source into
 `components/ui/`. Review everything it writes before committing:

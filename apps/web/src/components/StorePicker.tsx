@@ -1,7 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 import type { StoreWithOrder } from '../api/types';
 import { useT } from '../i18n';
-import { CheckIcon, StoreIcon } from './icons';
+import { StoreIcon } from './icons';
 
 interface StorePickerProps {
   stores: StoreWithOrder[];
@@ -9,6 +17,9 @@ interface StorePickerProps {
   selectedId: string | null;
   onSelect: (storeId: string | null) => void;
 }
+
+/** Radio value for "Standard"; store ids are UUIDs, so it never collides. */
+const DEFAULT_VALUE = 'default';
 
 /**
  * The list's store switcher, mirroring the iOS toolbar menu: a storefront
@@ -19,80 +30,46 @@ interface StorePickerProps {
  */
 export function StorePicker({ stores, selectedId, onSelect }: StorePickerProps) {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
   const selected = stores.find((store) => store.id === selectedId);
+  const current = selected?.id ?? DEFAULT_VALUE;
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    function onPointerDown(event: PointerEvent): void {
-      if (wrapRef.current !== null && !wrapRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    function onKeyDown(event: KeyboardEvent): void {
-      if (event.key === 'Escape') {
-        setOpen(false);
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
-
-  function choose(storeId: string | null): void {
-    setOpen(false);
-    if (storeId !== (selected?.id ?? null)) {
-      onSelect(storeId);
+  function choose(value: unknown): void {
+    if (typeof value === 'string' && value !== current) {
+      onSelect(value === DEFAULT_VALUE ? null : value);
     }
   }
 
-  const options: Array<{ id: string | null; name: string }> = [
-    { id: null, name: t.list.storeDefault },
-    ...stores.map((store) => ({ id: store.id, name: store.name })),
-  ];
-
   return (
-    <div className="store-menu-wrap" ref={wrapRef}>
-      <button
-        type="button"
-        className={
-          selected === undefined
-            ? 'menu-trigger store-trigger'
-            : 'menu-trigger store-trigger selected'
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="outline"
+            size={selected === undefined ? 'icon' : 'default'}
+            className={cn(
+              'aria-expanded:border-primary/40 aria-expanded:text-primary',
+              selected !== undefined &&
+                'max-w-44 border-primary/40 text-primary hover:text-primary',
+            )}
+            aria-label={`${t.list.storePicker}: ${selected?.name ?? t.list.storeDefault}`}
+          />
         }
-        aria-label={`${t.list.storePicker}: ${selected?.name ?? t.list.storeDefault}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((previous) => !previous)}
       >
-        <StoreIcon />
-        {selected !== undefined && <span className="store-trigger-name">{selected.name}</span>}
-      </button>
-      {open && (
-        <div className="menu store-menu" role="menu" aria-label={t.list.storePicker}>
-          {options.map((option) => {
-            const checked = option.id === (selected?.id ?? null);
-            return (
-              <button
-                key={option.id ?? 'default'}
-                type="button"
-                role="menuitemradio"
-                aria-checked={checked}
-                onClick={() => choose(option.id)}
-              >
-                <span className="store-menu-check">{checked && <CheckIcon />}</span>
-                {option.name}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
+        <StoreIcon className="size-5" />
+        {selected !== undefined && <span className="truncate">{selected.name}</span>}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-auto min-w-48" aria-label={t.list.storePicker}>
+        <DropdownMenuRadioGroup value={current} onValueChange={choose}>
+          <DropdownMenuRadioItem value={DEFAULT_VALUE} closeOnClick>
+            {t.list.storeDefault}
+          </DropdownMenuRadioItem>
+          {stores.map((store) => (
+            <DropdownMenuRadioItem key={store.id} value={store.id} closeOnClick>
+              {store.name}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

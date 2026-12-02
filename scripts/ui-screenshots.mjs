@@ -34,7 +34,15 @@ const DEBUG_PORT = PORT + 1;
 const BASE = `http://127.0.0.1:${PORT}`;
 const SECRET = 'screenshots-only-secret-0123456789abcdef';
 const PASSWORD = 'screenshots-password-1';
-const SCREENS = ['1-list', '2-store-menu', '3-editor', '4-drawer'];
+const SCREENS = [
+  '1-list',
+  '2-store-menu',
+  '3-editor',
+  '4-drawer',
+  '5-actions-menu',
+  '6-members',
+  '7-tiles',
+];
 const SCHEMES = ['light', 'dark'];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -378,6 +386,22 @@ async function capture(name) {
       'one-off pill',
     );
     await shot('4-drawer');
+
+    await navigate(`/lists/${listId}`);
+    await clickAt(byLabelPrefix('Aktionen'), 'actions menu trigger');
+    await waitFor(() => evaluate(`!!document.querySelector('[role=menu]')`), 'actions menu');
+    await shot('5-actions-menu');
+    await clickAt(
+      `[...document.querySelectorAll('[role=menuitem]')].find((el) => el.textContent.trim() === 'Mitglieder')`,
+      'members item',
+    );
+    await waitFor(() => evaluate(`!document.querySelector('[role=menu]')`), 'menu closed');
+    await shot('6-members');
+
+    await clickAt(byLabelPrefix('Als Kacheln'), 'tile view');
+    await shot('7-tiles');
+    // The view choice is stored; the next scheme starts in rows again.
+    await evaluate(`localStorage.removeItem('drauf.list-view')`);
 
     report[scheme] = {
       externalRequests: external,
