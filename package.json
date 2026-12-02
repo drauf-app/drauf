@@ -11,6 +11,7 @@
     "dev": "pnpm --filter @drauf/server dev",
     "format": "biome format --write .",
     "lint": "biome check .",
+    "screenshots": "node scripts/ui-screenshots.mjs",
     "test": "pnpm run build && pnpm -r run test"
   },
   "devDependencies": {

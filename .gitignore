@@ -14,6 +14,8 @@ coverage/
 
 # Local runtime data
 data/
+# UI screenshots from scripts/ui-screenshots.mjs
+screenshots/
 # ...but the item catalogue's data files are source, not runtime data
 !packages/catalog/data/
 !packages/catalog/data/**

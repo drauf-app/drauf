@@ -5,10 +5,15 @@ import type { ReactNode } from 'react';
  * design language as the item line art, with no icon library (strict CSP).
  * Decorative only: every usage carries its own text label.
  */
-function Icon({ children }: { children: ReactNode }) {
+interface IconProps {
+  /** Extra classes, e.g. Tailwind sizing inside shadcn/ui components. */
+  className?: string | undefined;
+}
+
+function Icon({ children, className }: IconProps & { children: ReactNode }) {
   return (
     <svg
-      className="ui-icon"
+      className={className === undefined ? 'ui-icon' : `ui-icon ${className}`}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -92,10 +97,26 @@ export function StoreIcon() {
   );
 }
 
-export function CheckIcon() {
+export function CheckIcon({ className }: IconProps = {}) {
   return (
-    <Icon>
+    <Icon className={className}>
       <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </Icon>
+  );
+}
+
+export function ChevronDownIcon({ className }: IconProps = {}) {
+  return (
+    <Icon className={className}>
+      <path d="M6 9.5l6 6 6-6" />
+    </Icon>
+  );
+}
+
+export function ChevronRightIcon({ className }: IconProps = {}) {
+  return (
+    <Icon className={className}>
+      <path d="M9.5 6l6 6-6 6" />
     </Icon>
   );
 }
