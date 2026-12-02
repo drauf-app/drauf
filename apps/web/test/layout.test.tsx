@@ -51,15 +51,21 @@ describe('Layout header', () => {
     resetAuthForTests();
   });
 
-  it('keeps lists and plan as tabs and puts the other pages in the menu', async () => {
+  it('lists every page in the ☰ menu and keeps the account in the avatar menu', async () => {
     await renderSignedIn(publicUser());
     const nav = screen.getByRole('navigation');
     expect(nav.querySelector('a[href="/"]')?.textContent).toBe('Listen');
     expect(nav.querySelector('a[href="/plan"]')?.textContent).toBe('Wochenplan');
 
     await userEvent.click(screen.getByRole('button', { name: 'Menü' }));
-    const items = (await screen.findAllByRole('menuitem')).map((item) => item.textContent);
-    expect(items).toEqual(['Läden', 'Import', 'Statistik', 'Profil', 'Abmelden']);
+    const pages = (await screen.findAllByRole('menuitem')).map((item) => item.textContent);
+    expect(pages).toEqual(['Listen', 'Wochenplan', 'Läden', 'Import', 'Statistik']);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
+    await userEvent.click(screen.getByRole('button', { name: 'Konto' }));
+    const account = (await screen.findAllByRole('menuitem')).map((item) => item.textContent);
+    expect(account).toEqual(['Profil', 'Abmelden']);
   });
 
   it('marks the lists tab on a single list as well', async () => {
@@ -89,9 +95,9 @@ describe('Layout header', () => {
     expect(current.getAttribute('aria-current')).toBe('page');
   });
 
-  it('logs out from the menu', async () => {
+  it('logs out from the avatar menu', async () => {
     const requests = await renderSignedIn(publicUser());
-    await userEvent.click(screen.getByRole('button', { name: 'Menü' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Konto' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Abmelden' }));
     expect(await screen.findByText('Login-Seite')).toBeDefined();
     expect(requests.some((request) => request.url === '/api/auth/logout')).toBe(true);

@@ -415,7 +415,7 @@ async function capture(name) {
     await shot('8-suggestions');
 
     await navigate(`/lists/${listId}`);
-    await clickAt(`document.querySelector('[aria-label="Menü"]')`, 'header menu');
+    await clickAt(`document.querySelector('[aria-label="Menü"]')`, 'page menu');
     await waitFor(() => evaluate(`!!document.querySelector('[role=menu]')`), 'header menu');
     await shot('9-menu');
 
