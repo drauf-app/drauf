@@ -136,25 +136,26 @@ export function ListsPage() {
         className="mt-4 flex flex-row flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3"
         onSubmit={(event) => void onCreate(event)}
       >
-        <IconPicker
-          value={icon}
-          clearLabel={t.lists.noIcon}
-          pickLabel={t.lists.pickIcon}
-          onChange={setIcon}
-        />
+        {/* The name gets the full width; icon, colour and submit follow. */}
         <Input
           type="text"
-          className="w-auto min-w-0 flex-1"
+          className="basis-full"
           value={name}
           maxLength={100}
           placeholder={t.lists.newListName}
           aria-label={t.lists.newListName}
           onChange={(event) => setName(event.target.value)}
         />
-        <Button type="submit" disabled={busy}>
+        <ColorSwatches value={color} onChange={setColor} />
+        <IconPicker
+          value={icon}
+          clearLabel={t.lists.noIcon}
+          pickLabel={t.lists.pickIcon}
+          onChange={setIcon}
+        />
+        <Button type="submit" className="ml-auto" disabled={busy}>
           {t.lists.create}
         </Button>
-        <ColorSwatches value={color} onChange={setColor} />
       </form>
       {error && <p className="text-sm text-destructive">{t.common.error}</p>}
     </section>

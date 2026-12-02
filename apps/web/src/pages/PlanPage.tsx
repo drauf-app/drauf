@@ -300,14 +300,17 @@ function EntryEditor({
               {t.common.cancel}
             </Button>
             {entry !== undefined && (
+              // Icon only, like the entry editor's, so the row fits a phone.
               <Button
                 type="button"
                 variant="destructive"
+                size="icon"
                 className="ml-auto"
+                aria-label={t.plan.delete}
+                title={t.plan.delete}
                 onClick={handleDelete}
               >
-                <TrashIcon />
-                {t.plan.delete}
+                <TrashIcon className="size-5" />
               </Button>
             )}
           </div>
@@ -416,7 +419,8 @@ export function PlanPage() {
     <section data-plan-page>
       <header className="mt-1 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="m-0 text-3xl font-bold">{t.plan.title}</h1>
-        <div className="flex flex-1 flex-wrap items-center gap-2">
+        {/* Phones: the week controls get their own row under the title. */}
+        <div className="flex basis-full flex-wrap items-center gap-2 sm:flex-1 sm:basis-auto">
           <Button
             variant="outline"
             size="icon"
@@ -440,7 +444,10 @@ export function PlanPage() {
             {formatWeek(days)}
           </span>
           <Link
-            className={cn(buttonVariants({ variant: 'outline' }), 'ml-auto no-underline')}
+            className={cn(
+              buttonVariants({ variant: 'outline' }),
+              'ml-auto text-foreground no-underline',
+            )}
             to="/plan/print"
             aria-label={t.plan.print.action}
           >
