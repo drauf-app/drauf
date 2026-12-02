@@ -24,8 +24,8 @@ const OPTION =
 /**
  * A toggle showing the current choice that opens a scrollable grid of the
  * bundled OpenMoji set plus the instance's own icons (#71); one tap picks and
- * closes. The grid takes a full row of its flex-wrap parent. Used for item,
- * list and category icons.
+ * closes. The grid takes the last full row of its flex-wrap parent. Used for
+ * item, list and category icons.
  */
 export function IconPicker({ value, clearLabel, pickLabel, onChange }: IconPickerProps) {
   const [open, setOpen] = useState(false);
@@ -70,7 +70,9 @@ export function IconPicker({ value, clearLabel, pickLabel, onChange }: IconPicke
       {open && (
         <div
           data-icon-picker
-          className="flex max-h-44 basis-full flex-wrap gap-1 overflow-y-auto rounded-lg border border-border bg-background p-1.5"
+          // order-last: the grid opens below the whole row, not between the
+          // toggle and its neighbours.
+          className="order-last flex max-h-44 basis-full flex-wrap gap-1 overflow-y-auto rounded-lg border border-border bg-background p-1.5"
         >
           <Input
             type="search"
