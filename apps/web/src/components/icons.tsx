@@ -105,6 +105,22 @@ export function CheckIcon({ className }: IconProps = {}) {
   );
 }
 
+export function CloseIcon({ className }: IconProps = {}) {
+  return (
+    <Icon className={className}>
+      <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+    </Icon>
+  );
+}
+
+export function PlusIcon({ className }: IconProps = {}) {
+  return (
+    <Icon className={className}>
+      <path d="M12 5.5v13M5.5 12h13" />
+    </Icon>
+  );
+}
+
 export function ChevronDownIcon({ className }: IconProps = {}) {
   return (
     <Icon className={className}>
