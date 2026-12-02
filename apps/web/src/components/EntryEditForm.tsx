@@ -1,9 +1,15 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 import { fetchItemStats, type ItemPurchaseStats, type PatchEntryInput } from '../api/lists';
 import type { Category, EntryPortion, EntryView, StoreWithOrder } from '../api/types';
 import { type Messages, useT } from '../i18n';
 import { formatQuantities } from '../lib/entries';
 import { IconPicker } from './IconPicker';
+import { TrashIcon } from './icons';
 
 const DAY_MS = 86_400_000;
 const SOURCE_DATE = new Intl.DateTimeFormat('de-DE', {
@@ -179,108 +185,109 @@ export function EntryEditForm({
   );
 
   return (
-    <form className="entry-edit" onSubmit={onSubmit}>
-      {stats !== undefined && <p className="entry-edit-stats">{purchaseLine(t, stats)}</p>}
-      {recipePortions.length > 0 && (
-        <ul className="entry-edit-sources">
-          {recipePortions.map((portion) => (
-            <li key={portion.id}>{sourceLine(t, portion)}</li>
-          ))}
-        </ul>
+    <form className="grid w-full min-w-0 grid-cols-2 gap-x-3 gap-y-2.5" onSubmit={onSubmit}>
+      {(stats !== undefined || recipePortions.length > 0) && (
+        <div className="col-span-full text-xs text-muted-foreground">
+          {stats !== undefined && <p className="m-0">{purchaseLine(t, stats)}</p>}
+          {recipePortions.length > 0 && (
+            <ul className="m-0 list-none p-0">
+              {recipePortions.map((portion) => (
+                <li key={portion.id}>{sourceLine(t, portion)}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
-      <label className="entry-edit-wide">
-        {t.list.edit.name}
-        <input
+      <Field label={t.list.edit.name} wide>
+        <Input
           type="text"
           value={name}
           maxLength={100}
           required
           onChange={(event) => setName(event.target.value)}
         />
-      </label>
-      <label>
-        {t.list.edit.count}
-        <input
+      </Field>
+      <Field label={t.list.edit.count}>
+        <Input
           type="text"
           inputMode="numeric"
           value={count}
           maxLength={2}
           onChange={(event) => setCount(event.target.value)}
         />
-      </label>
-      <label>
-        {t.list.edit.quantity}
-        <input
+      </Field>
+      <Field label={t.list.edit.quantity}>
+        <Input
           type="text"
           inputMode="decimal"
           value={quantity}
           maxLength={10}
           onChange={(event) => setQuantity(event.target.value)}
         />
-      </label>
-      <label>
-        {t.list.edit.unit}
-        <input
+      </Field>
+      <Field label={t.list.edit.unit}>
+        <Input
           type="text"
           value={unit}
           maxLength={32}
           onChange={(event) => setUnit(event.target.value)}
         />
-      </label>
-      <label>
-        {t.list.edit.variant}
-        <input
+      </Field>
+      <Field label={t.list.edit.variant}>
+        <Input
           type="text"
           value={variant}
           maxLength={64}
           onChange={(event) => setVariant(event.target.value)}
         />
-      </label>
-      <label>
-        {t.list.edit.category}
-        <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
-          <option value="">{t.list.uncategorized}</option>
+      </Field>
+      <Field label={t.list.edit.category} wide={stores.length === 0}>
+        <NativeSelect
+          className="w-full"
+          value={categoryId}
+          onChange={(event) => setCategoryId(event.target.value)}
+        >
+          <NativeSelectOption value="">{t.list.uncategorized}</NativeSelectOption>
           {categories.map((category) => (
-            <option key={category.id} value={category.id}>
+            <NativeSelectOption key={category.id} value={category.id}>
               {category.name}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-      </label>
+        </NativeSelect>
+      </Field>
       {stores.length > 0 && (
-        <label>
-          {t.list.edit.store}
-          <select value={storeId} onChange={(event) => setStoreId(event.target.value)}>
-            <option value="">{t.list.edit.anyStore}</option>
+        <Field label={t.list.edit.store}>
+          <NativeSelect
+            className="w-full"
+            value={storeId}
+            onChange={(event) => setStoreId(event.target.value)}
+          >
+            <NativeSelectOption value="">{t.list.edit.anyStore}</NativeSelectOption>
             {stores.map((store) => (
-              <option key={store.id} value={store.id}>
+              <NativeSelectOption key={store.id} value={store.id}>
                 {store.name}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
-        </label>
+          </NativeSelect>
+        </Field>
       )}
       {canRemember && (
-        <label className="entry-edit-wide entry-edit-check">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(event) => setRememberChoice(event.target.checked)}
-          />
+        // biome-ignore lint/a11y/noLabelWithoutControl: the Switch renders the control.
+        <label className="col-span-full flex min-h-11 flex-row items-center justify-between gap-3 text-sm text-foreground">
           {t.list.edit.rememberStore}
+          <Switch checked={remember} onCheckedChange={setRememberChoice} />
         </label>
       )}
-      <label className="entry-edit-wide">
-        {t.list.edit.note}
-        <input
+      <Field label={t.list.edit.note} wide>
+        <Input
           type="text"
           value={note}
           maxLength={500}
           onChange={(event) => setNote(event.target.value)}
         />
-      </label>
-      <div className="entry-edit-wide entry-edit-icon">
-        <span className="entry-edit-icon-label">{t.list.edit.icon}</span>
+      </Field>
+      <div className="col-span-full flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted-foreground">{t.list.edit.icon}</span>
         <IconPicker
           value={icon}
           clearLabel={t.list.edit.iconAuto}
@@ -288,19 +295,42 @@ export function EntryEditForm({
           onChange={setIcon}
         />
       </div>
-      <div className="entry-edit-actions">
-        <button type="submit" className="primary">
-          {t.common.save}
-        </button>
-        <button type="button" onClick={onCancel}>
+      <div className="col-span-full mt-1 flex items-center gap-2">
+        <Button type="submit">{t.common.save}</Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
           {t.common.cancel}
-        </button>
+        </Button>
         {onDelete !== undefined && (
-          <button type="button" className="danger" onClick={onDelete}>
-            {t.list.deleteEntry}
-          </button>
+          // Icon only, so the row fits a phone; the label stays for screen readers.
+          <Button
+            type="button"
+            variant="destructive"
+            size="icon"
+            className="ml-auto"
+            aria-label={t.list.deleteEntry}
+            title={t.list.deleteEntry}
+            onClick={onDelete}
+          >
+            <TrashIcon className="size-5" />
+          </Button>
         )}
       </div>
     </form>
+  );
+}
+
+/** A caption stacked over its control; `wide` spans both columns. */
+function Field({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
+  return (
+    // biome-ignore lint/a11y/noLabelWithoutControl: the control comes in as children.
+    <label
+      className={cn(
+        'flex min-w-0 flex-col gap-1 text-sm text-muted-foreground',
+        wide === true && 'col-span-full',
+      )}
+    >
+      {label}
+      {children}
+    </label>
   );
 }

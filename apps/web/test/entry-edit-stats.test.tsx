@@ -159,19 +159,33 @@ describe('EntryEditForm store preference', () => {
   it('remembers the first store picked for an item by default', async () => {
     stubStats(null);
     const onSave = await pickStore('Rewe');
-    expect((screen.getByLabelText('Für dieses Produkt merken') as HTMLInputElement).checked).toBe(
-      true,
-    );
+    expect(
+      screen
+        .getByRole('switch', { name: 'Für dieses Produkt merken' })
+        .getAttribute('aria-checked'),
+    ).toBe('true');
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     expect(onSave).toHaveBeenCalledWith({ storeId: 'rewe', rememberStore: true });
+  });
+
+  it('saves a one-off store when the switch is turned off', async () => {
+    stubStats(null);
+    const onSave = await pickStore('Rewe');
+    const remember = screen.getByRole('switch', { name: 'Für dieses Produkt merken' });
+    await userEvent.click(remember);
+    expect(remember.getAttribute('aria-checked')).toBe('false');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(onSave).toHaveBeenCalledWith({ storeId: 'rewe' });
   });
 
   it('treats a different store as a one-off when a preference exists', async () => {
     stubStats('rewe');
     const onSave = await pickStore('Kaufland', { ...ENTRY, storeId: 'rewe' });
-    expect((screen.getByLabelText('Für dieses Produkt merken') as HTMLInputElement).checked).toBe(
-      false,
-    );
+    expect(
+      screen
+        .getByRole('switch', { name: 'Für dieses Produkt merken' })
+        .getAttribute('aria-checked'),
+    ).toBe('false');
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     expect(onSave).toHaveBeenCalledWith({ storeId: 'kaufland' });
   });
@@ -179,6 +193,6 @@ describe('EntryEditForm store preference', () => {
   it('hides the remember option when it would change nothing', async () => {
     stubStats('rewe');
     await pickStore('Rewe');
-    expect(screen.queryByLabelText('Für dieses Produkt merken')).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Für dieses Produkt merken' })).toBeNull();
   });
 });
