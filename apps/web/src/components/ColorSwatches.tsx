@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { cn } from '@/lib/utils';
 import { useT } from '../i18n';
 
 /** The fixed list colours, in the order of i18n lists.colorNames. */
@@ -18,6 +19,13 @@ interface ColorSwatchesProps {
   onChange: (color: string) => void;
 }
 
+/** A round dot; the pressed one gets a ring in its own colour (#104). */
+const SWATCH =
+  'relative size-[1.4rem] shrink-0 cursor-pointer rounded-full border border-border p-0 pointer-coarse:size-7 aria-pressed:shadow-[0_0_0_2px_var(--bg),0_0_0_3.5px_var(--swatch-color)]';
+/** "No colour": an empty circle crossed by a clean 45° stroke. */
+const SWATCH_NONE =
+  "overflow-hidden bg-card after:absolute after:-top-[15%] after:left-[calc(50%-0.75px)] after:h-[130%] after:w-[1.5px] after:rotate-45 after:bg-muted-foreground after:content-['']";
+
 /**
  * One labeled row of colour dots for a list; the first option clears the
  * colour. The active dot carries a ring in its own colour (via the
@@ -26,11 +34,13 @@ interface ColorSwatchesProps {
 export function ColorSwatches({ value, onChange }: ColorSwatchesProps) {
   const t = useT();
   return (
-    <div className="color-swatches">
-      <span className="color-swatches-label">{t.lists.colorLabel}</span>
+    <div className="flex basis-full flex-wrap items-center gap-2">
+      <span className="mr-1 text-xs text-muted-foreground">{t.lists.colorLabel}</span>
       <button
         type="button"
-        className={value === '' ? 'color-swatch none active' : 'color-swatch none'}
+        data-slot="color-swatch"
+        className={cn(SWATCH, SWATCH_NONE)}
+        style={{ '--swatch-color': 'var(--text-muted)' } as CSSProperties}
         aria-label={t.lists.colorNone}
         aria-pressed={value === ''}
         onClick={() => onChange('')}
@@ -39,7 +49,8 @@ export function ColorSwatches({ value, onChange }: ColorSwatchesProps) {
         <button
           key={color}
           type="button"
-          className={value === color ? 'color-swatch active' : 'color-swatch'}
+          data-slot="color-swatch"
+          className={SWATCH}
           style={{ background: color, '--swatch-color': color } as CSSProperties}
           aria-label={t.lists.colorNames[index] ?? color}
           aria-pressed={value === color}

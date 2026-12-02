@@ -137,6 +137,14 @@ export function ChevronDownIcon({ className }: IconProps = {}) {
   );
 }
 
+export function ChevronLeftIcon({ className }: IconProps = {}) {
+  return (
+    <Icon className={className}>
+      <path d="M14.5 6l-6 6 6 6" />
+    </Icon>
+  );
+}
+
 export function ChevronRightIcon({ className }: IconProps = {}) {
   return (
     <Icon className={className}>

@@ -44,6 +44,9 @@ const SCREENS = [
   '7-tiles',
   '8-suggestions',
   '9-menu',
+  '10-lists',
+  '11-plan',
+  '12-plan-editor',
 ];
 const SCHEMES = ['light', 'dark'];
 
@@ -208,7 +211,7 @@ async function seed(dataDir) {
     input: `${PASSWORD}\n`,
     env: { ...process.env, AUTH_SECRET: SECRET, DATA_DIR: dataDir },
   });
-  const { accessToken: t } = await api(null, 'POST', '/api/auth/login', {
+  const { accessToken: t, user: me } = await api(null, 'POST', '/api/auth/login', {
     username: 'demo',
     password: PASSWORD,
   });
@@ -232,6 +235,16 @@ async function seed(dataDir) {
   const flour = await add({ name: 'Mehl', quantity: 1, unit: 'kg' });
   await patch(flour.id, { storeId: market.id, rememberStore: true });
   await api(t, 'DELETE', `/api/lists/${list.id}/entries/${flour.id}`);
+  // A second list for the overview, with its own icon and colour.
+  await api(t, 'POST', '/api/lists', { name: 'Geschenke', icon: '🎁', color: '#db2777' });
+  // Two meals this week (local dates, like the plan page).
+  const day = (offset) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  await api(t, 'POST', '/api/plan/entries', { date: day(0), text: 'Lasagne', cookId: me.id });
+  await api(t, 'POST', '/api/plan/entries', { date: day(1), text: 'Gemüsecurry' });
   server.kill();
   await sleep(500);
   return list.id;
@@ -418,6 +431,17 @@ async function capture(name) {
     await clickAt(`document.querySelector('[aria-label="Menü"]')`, 'page menu');
     await waitFor(() => evaluate(`!!document.querySelector('[role=menu]')`), 'header menu');
     await shot('9-menu');
+
+    await navigate('/');
+    await waitFor(() => evaluate(`document.body.textContent.includes('Geschenke')`), 'lists');
+    await shot('10-lists');
+
+    await navigate('/plan');
+    await waitFor(() => evaluate(`document.body.textContent.includes('Lasagne')`), 'plan');
+    await shot('11-plan');
+    await clickAt(byText('Lasagne', 'document'), 'plan entry');
+    await waitFor(() => evaluate(`!!document.querySelector('[role=dialog]')`), 'plan editor');
+    await shot('12-plan-editor');
 
     report[scheme] = {
       externalRequests: external,

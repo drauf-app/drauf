@@ -11,7 +11,7 @@ describe('ColorSwatches', () => {
     );
 
     expect(screen.getByText('Farbe')).toBeTruthy();
-    const active = container.querySelector('.color-swatch.active') as HTMLElement;
+    const active = container.querySelector('[aria-pressed="true"]') as HTMLElement;
     expect(active).toBeTruthy();
     expect(active.style.getPropertyValue('--swatch-color')).toBe(LIST_COLORS[0]);
 
