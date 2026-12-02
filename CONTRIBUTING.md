@@ -30,6 +30,56 @@ and say why in the pull request. CI fails on high or critical advisories in
 production dependencies (`pnpm audit --prod --audit-level high`).
 Dependabot proposes grouped updates weekly.
 
+## Web UI
+
+The web app is moving, one screen at a time, from hand-written components
+and `apps/web/src/styles.css` to [shadcn/ui](https://ui.shadcn.com) on
+[Base UI](https://base-ui.com), styled with Tailwind CSS v4. New UI should use
+the components in `apps/web/src/components/ui/`.
+
+- **Look:** close to the iOS app. Touch targets are 44px on touch screens,
+  form fields use 16px text on phones (iOS Safari zooms in on anything
+  smaller), and selects stay native so phones show their own picker.
+- **Colours** come from the tokens in `styles.css` (`--accent`, `--surface`,
+  …), mapped onto shadcn's names in `apps/web/src/tailwind.css`. Dark mode
+  follows the system setting; there is no `dark` class.
+- **Stylesheets:** `tailwind.css` is the entry. Until the last screen has
+  migrated, Tailwind's global reset (Preflight) stays off and `styles.css`
+  sits in its own lower layer, so screens not yet migrated look as before.
+
+Adding a component with the shadcn CLI copies its source into
+`components/ui/`. Review everything it writes before committing:
+
+```bash
+cd apps/web
+pnpm dlx shadcn@4.23.0 add <component>
+```
+
+- Replace `lucide-react` imports with icons from `components/icons.tsx`
+  (no icon packs, no web fonts).
+- Import `cn` from `@/lib/utils`; the CLI may add a `cn` package instead.
+  Remove it, along with any other package you didn't ask for.
+- Pin every new dependency exactly and run `pnpm exec biome check --write`
+  on the new files.
+
+### Checking UI changes in a browser
+
+Tests run in jsdom and can't tell whether CSS is missing or broken, so check
+visual changes with real screenshots. The script takes iPhone-sized
+screenshots, light and dark, of the list page, the store menu, the entry
+editor and the quick-add drawer. It runs on a throwaway database with demo
+data and also reports external requests, CSP violations and console errors.
+
+```bash
+pnpm build
+pnpm screenshots capture before        # on main
+pnpm screenshots capture after         # on your branch, after pnpm build
+pnpm screenshots compare before after  # pixel diff with the changed regions
+```
+
+Screenshots land in `screenshots/` (not committed). The script needs Google
+Chrome or Chromium; set `CHROME_PATH` if it isn't found.
+
 ## Item catalogue
 
 The item catalogue (items, categories, synonyms, variants) lives as data files in `packages/catalog`. Additions and corrections are very welcome and do not require any coding.
