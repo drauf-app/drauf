@@ -245,14 +245,14 @@ describe('ListPage', () => {
     // The drawer shows the details view with the last-used size highlighted.
     expect(await screen.findByLabelText('Nächster Artikel …')).toBeDefined();
     const sizeChip = await screen.findByRole('button', { name: '500 g' });
-    expect(sizeChip.className).toContain('highlighted');
+    expect(sizeChip.hasAttribute('data-highlighted')).toBe(true);
 
     await user.click(sizeChip);
     expect(JSON.parse(patched[0] ?? '{}')).toEqual({ quantity: 500, unit: 'g' });
 
     // A count composes with the size instead of replacing it (2 × 500 g).
     const activeChip = await screen.findByRole('button', { name: '500 g' });
-    expect(activeChip.className).toContain('active');
+    expect(activeChip.getAttribute('aria-pressed')).toBe('true');
     await user.click(screen.getByRole('button', { name: '2' }));
     expect(JSON.parse(patched[1] ?? '{}')).toEqual({ count: 2, quantity: 500, unit: 'g' });
 
@@ -316,9 +316,9 @@ describe('ListPage', () => {
       expect(await screen.findByText('Für dieses Produkt gemerkt')).toBeDefined();
       // Correcting a mis-tap re-learns instead of leaving the wrong store behind.
       await user.click(screen.getByRole('button', { name: 'Kaufland' }));
-      expect((await screen.findByRole('button', { name: 'Kaufland' })).className).toContain(
-        'active',
-      );
+      expect(
+        (await screen.findByRole('button', { name: 'Kaufland' })).getAttribute('aria-pressed'),
+      ).toBe('true');
       // Tapping the active chip clears it again.
       await user.click(screen.getByRole('button', { name: 'Kaufland' }));
       expect(patched).toEqual([
@@ -336,7 +336,9 @@ describe('ListPage', () => {
       const user = await addVeganesHack();
 
       // The stamped store shows as active right away.
-      expect((await screen.findByRole('button', { name: 'Rewe' })).className).toContain('active');
+      expect(
+        (await screen.findByRole('button', { name: 'Rewe' })).getAttribute('aria-pressed'),
+      ).toBe('true');
       await user.click(screen.getByRole('button', { name: 'Kaufland' }));
       expect(await screen.findByText(/Nur dieses Mal/)).toBeDefined();
       expect(patched).toEqual([{ storeId: 'kaufland' }]);
@@ -723,7 +725,7 @@ describe('notes', () => {
     expect(JSON.parse(patched[0] ?? '{}')).toEqual({ note: 'al dente' });
     // Once the entry has a note, the pill disappears and the note shows.
     expect(screen.queryByRole('button', { name: /Letzte Notiz/ })).toBeNull();
-    expect(await screen.findByText(/al dente/, { selector: '.drawer-note' })).toBeDefined();
+    expect(await screen.findByText(/al dente/, { selector: '[data-drawer-note]' })).toBeDefined();
   });
 });
 
@@ -832,7 +834,7 @@ describe('flags and the details editor', () => {
 
     await user.type(field, '3, 3-lagig, sehr weich');
     // The count chip reflects the field immediately, before any request.
-    expect(screen.getByRole('button', { name: '3' }).className).toContain('active');
+    expect(screen.getByRole('button', { name: '3' }).getAttribute('aria-pressed')).toBe('true');
 
     // Tapping a chip while the field is open edits the text, not the entry.
     await user.click(screen.getByRole('button', { name: '500 g' }));

@@ -7,6 +7,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Toggle } from '@/components/ui/toggle';
+import { cn } from '@/lib/utils';
 import type { AddEntryInput, PatchEntryInput } from '../api/lists';
 import { fetchSuggestions } from '../api/lists';
 import type { EntryView, StoreWithOrder, Suggestion } from '../api/types';
@@ -29,8 +33,47 @@ import {
 } from '../lib/details';
 import { formatQuantities } from '../lib/entries';
 import { ItemIcon } from './ItemIcon';
+import { CheckIcon, CloseIcon, PlusIcon } from './icons';
 
 const SUGGEST_DEBOUNCE_MS = 150;
+
+/** Pill-shaped chip; pressed chips fill with the accent colour. */
+const CHIP =
+  'h-8 min-w-8 rounded-full border border-border bg-card px-3 text-[0.85rem] font-normal pointer-coarse:h-10 pointer-coarse:min-w-10 hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/85';
+/** The last-used amount or variety, before it is applied. */
+const CHIP_HIGHLIGHTED = 'border-primary font-semibold text-primary';
+/** Shopping flags ("Dringend", "Angebot" …) in the amber of the list badges. */
+const CHIP_FLAG =
+  'border-dashed border-amber-700/50 text-amber-700 dark:border-amber-400/50 dark:text-amber-400 aria-pressed:border-solid aria-pressed:border-amber-700 aria-pressed:bg-amber-600/20 aria-pressed:text-amber-700 aria-pressed:hover:bg-amber-600/30 dark:aria-pressed:border-amber-400 dark:aria-pressed:text-amber-400';
+
+function ChipToggle({
+  pressed,
+  highlighted = false,
+  className,
+  onTap,
+  children,
+}: {
+  pressed: boolean;
+  highlighted?: boolean;
+  className?: string;
+  onTap: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Toggle
+      pressed={pressed}
+      onPressedChange={onTap}
+      data-highlighted={highlighted && !pressed ? '' : undefined}
+      className={cn(CHIP, highlighted && !pressed && CHIP_HIGHLIGHTED, className)}
+    >
+      {children}
+    </Toggle>
+  );
+}
+
+function ChipGroup({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cn('flex flex-wrap items-center gap-1.5', className)}>{children}</div>;
+}
 const DETAILS_PATCH_DEBOUNCE_MS = 500;
 /** How long the "Nur dieses Mal · Merken" pill stays offered. */
 export const STORE_HINT_MS = 6000;
@@ -91,32 +134,31 @@ function StoreChipRow({
   }
 
   return (
-    <div className="chip-group chip-stores">
+    // Its own row, set apart from the amount and variety chips.
+    <ChipGroup className="mt-1">
       {stores.map((store) => (
-        <button
-          key={store.id}
-          type="button"
-          className={entry.storeId === store.id ? 'chip chip-store active' : 'chip chip-store'}
-          aria-pressed={entry.storeId === store.id}
-          onClick={() => tap(store.id)}
-        >
+        <ChipToggle key={store.id} pressed={entry.storeId === store.id} onTap={() => tap(store.id)}>
           {store.name}
-        </button>
+        </ChipToggle>
       ))}
       {hint === 'remembered' && (
-        <span className="chip-store-hint" role="status">
+        <span className="text-xs text-muted-foreground" role="status">
           {t.quickAdd.storeRemembered}
         </span>
       )}
       {hint === 'once' && (
-        <span className="store-once-pill" role="status">
+        // Short-lived offer after a one-off tap: "Nur dieses Mal · Merken".
+        <span
+          className="inline-flex items-center gap-1.5 rounded-full border border-border py-0.5 pr-0.5 pl-2.5 text-xs text-muted-foreground"
+          role="status"
+        >
           {t.quickAdd.storeOnce}
-          <button type="button" onClick={rememberNow}>
+          <Button type="button" size="xs" className="rounded-full" onClick={rememberNow}>
             {t.quickAdd.storeRemember}
-          </button>
+          </Button>
         </span>
       )}
-    </div>
+    </ChipGroup>
   );
 }
 
@@ -132,25 +174,19 @@ function ChipRow({
   children?: ReactNode;
 }) {
   return (
-    <div className="chip-group">
-      {chips.map((chip) => {
-        const active = isActive(chip);
-        const classes = ['chip'];
-        if (active) classes.push('active');
-        if (chip.highlighted && !active) classes.push('highlighted');
-        return (
-          <button
-            key={chip.label}
-            type="button"
-            className={classes.join(' ')}
-            onClick={() => onTap(chip)}
-          >
-            {chip.label}
-          </button>
-        );
-      })}
+    <ChipGroup>
+      {chips.map((chip) => (
+        <ChipToggle
+          key={chip.label}
+          pressed={isActive(chip)}
+          highlighted={chip.highlighted}
+          onTap={() => onTap(chip)}
+        >
+          {chip.label}
+        </ChipToggle>
+      ))}
       {children}
-    </div>
+    </ChipGroup>
   );
 }
 
@@ -164,17 +200,18 @@ function CustomVariantChip({ onApply }: { onApply: (text: string) => void }) {
     return (
       <button
         type="button"
-        className="chip chip-add"
+        data-slot="chip-add"
+        className={cn(CHIP, 'inline-flex items-center justify-center px-0 text-muted-foreground')}
         aria-label={t.quickAdd.customVariant}
         onClick={() => setEditing(true)}
       >
-        +
+        <PlusIcon className="size-4" />
       </button>
     );
   }
   return (
     <form
-      className="chip-input"
+      className="flex flex-row items-center gap-1"
       onSubmit={(event) => {
         event.preventDefault();
         const variant = value.trim();
@@ -185,8 +222,9 @@ function CustomVariantChip({ onApply }: { onApply: (text: string) => void }) {
         setValue('');
       }}
     >
-      <input
+      <Input
         type="text"
+        className="h-8 w-40 rounded-full pointer-coarse:h-10"
         value={value}
         maxLength={64}
         placeholder={t.quickAdd.customVariant}
@@ -195,9 +233,15 @@ function CustomVariantChip({ onApply }: { onApply: (text: string) => void }) {
         autoFocus
         onChange={(event) => setValue(event.target.value)}
       />
-      <button type="submit" aria-label={t.quickAdd.applyVariant}>
-        ✓
-      </button>
+      <Button
+        type="submit"
+        variant="outline"
+        size="icon"
+        className="size-8 rounded-full pointer-coarse:size-10"
+        aria-label={t.quickAdd.applyVariant}
+      >
+        <CheckIcon />
+      </Button>
     </form>
   );
 }
@@ -292,28 +336,34 @@ function DetailsView({
   const entryFlags = splitVariants(entry.flags);
 
   return (
-    <div className="drawer-details">
-      <div className="drawer-item">
+    // Inline padding keeps focus rings inside this scroll container visible.
+    <div className="flex max-h-[55dvh] flex-col gap-2.5 overflow-y-auto p-[3px] pb-2.5">
+      <div className="flex items-baseline gap-2 font-semibold">
         {entry.icon !== null && (
-          <span className="drawer-item-icon">
+          <span className="text-xl">
             <ItemIcon icon={entry.icon} />
           </span>
         )}
-        <span className="drawer-item-name">
+        <span className="min-w-0">
           {entry.name}
-          {entry.variant !== null && <span className="entry-variant"> {entry.variant}</span>}
+          {entry.variant !== null && (
+            <span className="text-sm font-normal text-muted-foreground"> {entry.variant}</span>
+          )}
         </span>
-        <span className="drawer-item-quantity">{formatQuantities(entry.quantities)}</span>
+        <span className="ml-auto font-normal text-muted-foreground tabular-nums">
+          {formatQuantities(entry.quantities)}
+        </span>
       </div>
       {entry.note !== null && (
-        <div className="drawer-note">
+        <div data-drawer-note className="text-sm text-muted-foreground">
           <ItemIcon icon="📝" /> {entry.note}
         </div>
       )}
       {entry.note === null && suggestion?.lastNote != null && (
         <button
           type="button"
-          className="note-suggestion"
+          data-slot="note-suggestion"
+          className="self-start rounded-full border border-dashed border-border px-3 py-1 text-left text-sm text-muted-foreground hover:bg-muted"
           onClick={() => onPatch(entry.id, { note: suggestion.lastNote as string })}
         >
           <ItemIcon icon="📝" /> {t.quickAdd.lastNote}: „{suggestion.lastNote}“
@@ -321,9 +371,10 @@ function DetailsView({
       )}
 
       {raw !== undefined ? (
-        <div className="details-editor">
-          <input
+        <div className="flex gap-2">
+          <Input
             type="text"
+            className="flex-1"
             value={raw}
             maxLength={200}
             aria-label={t.quickAdd.detailsField}
@@ -331,25 +382,29 @@ function DetailsView({
             autoFocus
             onChange={(event) => updateRaw(event.target.value)}
           />
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             aria-label={t.quickAdd.closeDetails}
             onClick={() => {
               flush.current();
               setRaw(undefined);
             }}
           >
-            ✓
-          </button>
+            <CheckIcon />
+          </Button>
         </div>
       ) : (
-        <button
+        <Button
           type="button"
-          className="details-toggle"
+          variant="link"
+          size="sm"
+          className="self-start px-0 text-[0.85rem]"
           onClick={() => setRaw(serializeDraft(draftFromEntry(entry)))}
         >
           {t.quickAdd.editDetails}
-        </button>
+        </Button>
       )}
 
       <ChipRow chips={groups.counts} isActive={isActive} onTap={chipTap} />
@@ -367,18 +422,18 @@ function DetailsView({
           onPatch={onPatch}
         />
       )}
-      <div className="chip-group chip-flags">
+      <ChipGroup>
         {ENTRY_FLAGS.map((flag) => (
-          <button
+          <ChipToggle
             key={flag}
-            type="button"
-            className={entryFlags.includes(flag) ? 'chip chip-flag active' : 'chip chip-flag'}
-            onClick={() => onPatch(entry.id, flagsTogglePatch(entry, flag))}
+            pressed={entryFlags.includes(flag)}
+            className={CHIP_FLAG}
+            onTap={() => onPatch(entry.id, flagsTogglePatch(entry, flag))}
           >
             {flag}
-          </button>
+          </ChipToggle>
         ))}
-      </div>
+      </ChipGroup>
     </div>
   );
 }
@@ -540,12 +595,17 @@ export function QuickAdd({ entries, onAdd, onPatch, stores = [] }: QuickAddProps
       {open && (
         <button
           type="button"
-          className="drawer-backdrop"
+          data-slot="drawer-backdrop"
+          className="fixed inset-0 z-5 bg-black/35"
           aria-label={t.quickAdd.close}
           onClick={close}
         />
       )}
-      <div className="quick-add-area">
+      {/* A bottom sheet; its children share the page's reading width. */}
+      <div
+        data-quick-add
+        className="fixed inset-x-0 bottom-0 z-6 rounded-t-2xl border-0 border-t border-border bg-card px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-[0_-8px_28px_rgb(0_0_0/12%)] *:mx-auto *:max-w-2xl"
+      >
         {showDetails && detailsEntry !== undefined && (
           <DetailsView
             key={detailsEntry.id}
@@ -557,7 +617,7 @@ export function QuickAdd({ entries, onAdd, onPatch, stores = [] }: QuickAddProps
         )}
         {suggesting && (
           <div
-            className="suggestion-tiles"
+            className="mb-2.5 grid max-h-[45dvh] grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-1.5 overflow-y-auto p-[3px]"
             id="quick-add-suggestions"
             role="listbox"
             aria-label={t.quickAdd.suggestions}
@@ -566,22 +626,31 @@ export function QuickAdd({ entries, onAdd, onPatch, stores = [] }: QuickAddProps
               <button
                 key={suggestion.name}
                 type="button"
+                data-slot="suggestion"
+                className="flex h-full w-full flex-col items-center gap-0.5 rounded-lg border border-border bg-background px-1 py-2.5 hover:bg-muted aria-selected:border-primary aria-selected:ring-1 aria-selected:ring-primary aria-selected:ring-inset"
                 role="option"
                 id={`quick-add-option-${index}`}
                 aria-selected={index === highlight}
                 onClick={() => void pick(suggestion)}
               >
-                <span className="tile-icon">
+                {/* One fixed icon slot keeps every tile on the same rhythm. */}
+                <span className="flex h-11.5 items-center justify-center text-[2.6rem] leading-none">
                   {suggestion.icon !== null ? <ItemIcon icon={suggestion.icon} /> : ''}
                 </span>
-                <span className="tile-name">{suggestion.name}</span>
+                <span className="line-clamp-2 text-center text-[0.85rem] leading-tight font-semibold wrap-break-word hyphens-auto">
+                  {suggestion.name}
+                </span>
               </button>
             ))}
           </div>
         )}
-        <form className="quick-add-form" onSubmit={(event) => void submitFreeText(event)}>
-          <input
+        <form
+          className="flex flex-row items-center gap-2"
+          onSubmit={(event) => void submitFreeText(event)}
+        >
+          <Input
             type="text"
+            className="flex-1"
             value={value}
             maxLength={100}
             placeholder={showDetails ? t.quickAdd.nextArticle : t.quickAdd.placeholder}
@@ -598,18 +667,20 @@ export function QuickAdd({ entries, onAdd, onPatch, stores = [] }: QuickAddProps
             onChange={(event) => updateValue(event.target.value)}
             onKeyDown={onKeyDown}
           />
-          <button type="submit" className="primary">
+          <Button type="submit" className="px-4 text-base font-semibold">
             {t.quickAdd.add}
-          </button>
+          </Button>
           {open && (
-            <button
+            <Button
               type="button"
-              className="drawer-close"
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground"
               aria-label={t.quickAdd.close}
               onClick={close}
             >
-              ×
-            </button>
+              <CloseIcon className="size-5" />
+            </Button>
           )}
         </form>
       </div>

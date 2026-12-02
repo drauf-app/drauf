@@ -42,6 +42,7 @@ const SCREENS = [
   '5-actions-menu',
   '6-members',
   '7-tiles',
+  '8-suggestions',
 ];
 const SCHEMES = ['light', 'dark'];
 
@@ -331,7 +332,7 @@ async function capture(name) {
       `[...document.querySelectorAll('[aria-label]')].find((el) => el.getAttribute('aria-label').startsWith(${JSON.stringify(prefix)}))`;
     const byText = (text, root) =>
       `[...${root}.querySelectorAll('button, [role=menuitemradio], [role=option], label, span, a')].filter((el) => el.textContent.trim() === ${JSON.stringify(text)}).sort((a, b) => a.textContent.length - b.textContent.length).pop()`;
-    const drawer = "(document.querySelector('.quick-add-area') ?? document)";
+    const drawer = "(document.querySelector('[data-quick-add]') ?? document)";
 
     // Signed in like a returning visitor: the app restores its session from
     // the stored refresh token.
@@ -369,7 +370,7 @@ async function capture(name) {
       'editor',
     );
     await evaluate(
-      `(document.querySelector('.entry-edit') ?? document.querySelector('form'))?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -60)`,
+      `document.querySelector('form')?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -60)`,
     );
     await shot('3-editor');
 
@@ -402,6 +403,15 @@ async function capture(name) {
     await shot('7-tiles');
     // The view choice is stored; the next scheme starts in rows again.
     await evaluate(`localStorage.removeItem('drauf.list-view')`);
+
+    await navigate(`/lists/${listId}`);
+    await clickAt(`document.querySelector('[aria-label="Was brauchst du?"]')`, 'quick add');
+    await s('Input.insertText', { text: 'Nu' });
+    await waitFor(
+      () => evaluate(`document.querySelectorAll('[role=option]').length > 1`),
+      'suggestion tiles',
+    );
+    await shot('8-suggestions');
 
     report[scheme] = {
       externalRequests: external,
