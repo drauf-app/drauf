@@ -14,7 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.13.0",
+    "@anthropic-ai/sdk": "1.14.0",
     "@drauf/catalog": "workspace:*",
     "@drauf/providers": "workspace:*",
     "@drauf/shared": "workspace:*",
@@ -30,7 +30,7 @@
     "jose": "6.2.18",
     "openid-client": "6.9.1",
     "pg": "8.23.1",
-    "undici": "8.13.1",
+    "undici": "8.14.0",
     "uuid": "14.0.3",
     "werift": "0.29.1"
   },
@@ -41,7 +41,7 @@
     "@types/ws": "8.18.2",
     "drizzle-kit": "0.31.11",
     "tsx": "4.23.15",
-    "vitest": "5.1.1",
+    "vitest": "5.1.2",
     "ws": "8.23.1"
   }
 }
