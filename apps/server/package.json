@@ -14,25 +14,25 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.13.0",
+    "@anthropic-ai/sdk": "1.20.0",
     "@drauf/catalog": "workspace:*",
     "@drauf/providers": "workspace:*",
     "@drauf/shared": "workspace:*",
     "@fastify/rate-limit": "11.3.0",
     "@fastify/static": "10.1.12",
-    "@fastify/websocket": "11.3.7",
+    "@fastify/websocket": "11.3.8",
     "@resvg/resvg-wasm": "2.6.2",
-    "argon2": "0.45.2",
+    "argon2": "0.45.3",
     "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.45.4",
     "env-schema": "8.0.2",
-    "fastify": "5.12.8",
-    "jose": "6.2.18",
+    "fastify": "5.12.9",
+    "jose": "6.3.1",
     "openid-client": "6.9.1",
     "pg": "8.23.1",
-    "undici": "8.13.1",
+    "undici": "8.14.1",
     "uuid": "14.0.3",
-    "werift": "0.29.1"
+    "werift": "0.29.4"
   },
   "devDependencies": {
     "@types/better-sqlite3": "9.6.0",
@@ -40,8 +40,8 @@
     "@types/pg": "8.23.1",
     "@types/ws": "8.18.2",
     "drizzle-kit": "0.31.11",
-    "tsx": "4.23.15",
-    "vitest": "5.1.1",
-    "ws": "8.23.1"
+    "tsx": "4.23.16",
+    "vitest": "5.1.2",
+    "ws": "8.23.2"
   }
 }
