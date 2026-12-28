@@ -14,8 +14,7 @@ const PACK_RE = /^[a-z][a-z0-9-]{0,31}$/;
 const KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/;
 
 export type IconRef =
-  | { type: 'emoji'; emoji: string }
-  | { type: 'pack'; pack: string; key: string };
+  { type: 'emoji'; emoji: string } | { type: 'pack'; pack: string; key: string };
 
 /** A string is namespaced iff it contains ':' and both parts are well-formed. */
 export function parseIconId(id: string): IconRef {
