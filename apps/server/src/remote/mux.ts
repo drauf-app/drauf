@@ -15,11 +15,7 @@ export const MUX_END = 0x03;
 export const MUX_RESET = 0x04;
 
 export type MuxFrameType =
-  | typeof MUX_CTRL
-  | typeof MUX_OPEN
-  | typeof MUX_DATA
-  | typeof MUX_END
-  | typeof MUX_RESET;
+  typeof MUX_CTRL | typeof MUX_OPEN | typeof MUX_DATA | typeof MUX_END | typeof MUX_RESET;
 
 const HEADER_BYTES = 5;
 /** Per-frame payload cap, comfortably under common SCTP message limits. */
@@ -56,7 +52,4 @@ export function decodeMuxFrame(data: Buffer): MuxFrame | undefined {
 
 /** Control messages on stream 0, JSON-encoded. */
 export type ControlMessage =
-  | { t: 'ping' }
-  | { t: 'pong' }
-  | { t: 'ice-request' }
-  | { t: 'ice-config'; iceServers: unknown };
+  { t: 'ping' } | { t: 'pong' } | { t: 'ice-request' } | { t: 'ice-config'; iceServers: unknown };
