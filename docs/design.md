@@ -2,7 +2,7 @@
 
 The official colors and visual rules, so web and iOS stop re-deriving them
 from code and screenshots. The web app defines every color as a CSS custom
-property in `apps/web/src/styles.css`; the iOS asset catalogue mirrors the
+property in `apps/web/src/tailwind.css`; the iOS asset catalogue mirrors the
 same values.
 
 ## Palette
