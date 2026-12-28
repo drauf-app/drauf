@@ -19,8 +19,13 @@ export function VersionLine() {
     return null;
   }
   return (
-    <p className="version-line">
-      <a href={releasesUrl(version.version)} target="_blank" rel="noreferrer">
+    <p className="mt-6 text-center text-xs">
+      <a
+        className="text-muted-foreground no-underline hover:text-foreground"
+        href={releasesUrl(version.version)}
+        target="_blank"
+        rel="noreferrer"
+      >
         Drauf {version.version}
         {version.commit !== null ? ` (${version.commit.slice(0, 7)})` : ''}
       </a>

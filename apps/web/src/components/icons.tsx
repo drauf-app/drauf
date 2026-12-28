@@ -129,6 +129,38 @@ export function PlusIcon({ className }: IconProps = {}) {
   );
 }
 
+export function ChevronUpIcon({ className }: IconProps = {}) {
+  return (
+    <Icon className={className}>
+      <path d="M6 14.5l6-6 6 6" />
+    </Icon>
+  );
+}
+
+/** Six dots: the handle that drags a row. */
+export function GripIcon({ className }: IconProps = {}) {
+  return (
+    <Icon className={className}>
+      <circle cx="9" cy="6" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="6" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="9" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="9" cy="18" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none" />
+    </Icon>
+  );
+}
+
+/** A counter-clockwise arrow: back to the default. */
+export function ResetIcon({ className }: IconProps = {}) {
+  return (
+    <Icon className={className}>
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" />
+      <path d="M4.5 4.5v4h4" />
+    </Icon>
+  );
+}
+
 export function ChevronDownIcon({ className }: IconProps = {}) {
   return (
     <Icon className={className}>
