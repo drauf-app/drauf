@@ -61,7 +61,7 @@ describe('StatsPage (#89)', () => {
     expect(screen.getByText('Christian')).toBeTruthy();
     expect(screen.getByText(/2 verschiedene Gerichte/)).toBeTruthy();
     // Bars scale against the maximum value.
-    const fills = [...container.querySelectorAll('.stat-bars .stat-bar-fill')];
+    const fills = [...container.querySelectorAll('[data-stat-bars] [data-stat-bar-fill]')];
     expect(fills.length).toBeGreaterThan(0);
     expect((fills[0] as HTMLElement).style.width).toBe('100%');
   });

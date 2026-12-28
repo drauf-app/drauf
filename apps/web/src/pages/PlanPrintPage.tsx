@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { ChevronLeftIcon, ChevronRightIcon, PrintIcon } from '@/components/icons';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { cn } from '@/lib/utils';
 import { fetchHousehold, fetchPlanEntries, fetchSlots } from '../api/plan';
 import type { HouseholdMember, MealSlot, PlanEntry } from '../api/types';
 import { useT } from '../i18n';
@@ -38,6 +42,16 @@ function loadSettings(): PrintSettings {
   }
   return { template: 'week', startDay: 1, days: 7 };
 }
+
+/** Page root: black on white on paper regardless of the screen theme. */
+const PRINT_PAGE =
+  'mx-auto max-w-[52rem] p-4 text-foreground print:max-w-none print:bg-white print:p-0 print:text-black';
+/** Screen-only toolbar, hidden when printing. */
+const PRINT_CONTROLS =
+  'mb-4 flex flex-wrap items-end gap-x-4 gap-y-2.5 rounded-lg border border-border bg-card px-4 py-3 print:hidden';
+const CONTROL_LABEL = 'flex min-w-0 flex-col gap-1 text-xs text-muted-foreground';
+const MUTED = 'text-muted-foreground print:text-[#444]';
+const CELL = 'border border-border p-1.5 text-left align-top text-[0.8rem] print:border-[#666]';
 
 const WEEKDAY_FORMAT = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });
 
@@ -123,10 +137,10 @@ export function PlanPrintPage() {
   }, [from, to]);
 
   if (loadFailed) {
-    return <p className="error">{t.common.error}</p>;
+    return <p className="p-4 text-sm text-destructive">{t.common.error}</p>;
   }
   if (slots === undefined || entries === undefined) {
-    return <p className="placeholder">{t.common.loading}</p>;
+    return <p className="p-4 text-muted-foreground">{t.common.loading}</p>;
   }
 
   const byDay = new Map<string, PlanEntry[]>();
@@ -151,115 +165,159 @@ export function PlanPrintPage() {
     });
   }
 
-  function row(entry: PlanEntry) {
+  /**
+   * Calendar cells are narrow: there label, entry and cook stack instead of the
+   * fixed-width flex row, and the dotted write-in line is dropped (cells
+   * already have borders).
+   */
+  function row(entry: PlanEntry, inCalendar = false) {
     const cook = entry.cookId === null ? undefined : cookNames.get(entry.cookId);
     const label = entry.slotId === null ? '' : (slotNames.get(entry.slotId) ?? '');
     return (
-      <div key={entry.id} className="print-slot">
+      <div
+        key={entry.id}
+        data-print-slot
+        className={inCalendar ? 'block pb-1.5' : 'flex items-baseline gap-3 py-1'}
+      >
         {/* Rendered even when empty so every entry line starts at the same x. */}
-        <span className="print-slot-name">{label}</span>
-        <span className="print-entry">{entryLabel(entry)}</span>
+        <span
+          data-print-slot-name
+          className={cn(MUTED, inCalendar ? 'block text-[0.7rem]' : 'w-32 shrink-0 text-[0.85rem]')}
+        >
+          {label}
+        </span>
+        <span
+          className={
+            inCalendar
+              ? 'block'
+              : 'min-h-[1.2em] min-w-0 flex-1 border-0 border-b border-dotted border-border print:border-[#999]'
+          }
+        >
+          {entryLabel(entry)}
+        </span>
         {cook !== undefined && (
-          <span className="print-cook">{`${t.plan.print.cookPrefix} ${cook}`}</span>
+          <span
+            className={cn(MUTED, 'text-[0.85rem]', inCalendar ? 'block' : 'whitespace-nowrap')}
+          >{`${t.plan.print.cookPrefix} ${cook}`}</span>
         )}
       </div>
     );
   }
 
   return (
-    <div className="print-page">
+    <div className={PRINT_PAGE}>
       <style>{`@page { size: A4 ${settings.template === 'calendar' ? 'landscape' : 'portrait'}; margin: 12mm; }`}</style>
 
-      <div className="print-controls">
-        <Link to="/plan">{t.plan.print.back}</Link>
-        <label>
+      <div className={PRINT_CONTROLS}>
+        <Link
+          to="/plan"
+          className={cn(buttonVariants({ variant: 'outline' }), 'text-foreground no-underline')}
+        >
+          <ChevronLeftIcon />
+          {t.plan.print.back}
+        </Link>
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the NativeSelect inside is the control. */}
+        <label className={CONTROL_LABEL}>
           {t.plan.print.template}
-          <select
+          <NativeSelect
             value={settings.template}
             onChange={(event) => updateSettings({ template: event.target.value as PrintTemplate })}
           >
-            <option value="week">{t.plan.print.templateWeek}</option>
-            <option value="calendar">{t.plan.print.templateCalendar}</option>
-          </select>
+            <NativeSelectOption value="week">{t.plan.print.templateWeek}</NativeSelectOption>
+            <NativeSelectOption value="calendar">
+              {t.plan.print.templateCalendar}
+            </NativeSelectOption>
+          </NativeSelect>
         </label>
-        <label>
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the NativeSelect inside is the control. */}
+        <label className={CONTROL_LABEL}>
           {t.plan.print.startOfWeek}
-          <select
+          <NativeSelect
             value={settings.startDay}
             onChange={(event) => updateSettings({ startDay: Number(event.target.value) })}
           >
             {[1, 2, 3, 4, 5, 6, 0].map((day) => (
-              <option key={day} value={day}>
+              <NativeSelectOption key={day} value={day}>
                 {weekdayName(day)}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </label>
-        <label>
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the NativeSelect inside is the control. */}
+        <label className={CONTROL_LABEL}>
           {t.plan.print.daysCount}
-          <select
+          <NativeSelect
             value={settings.days}
             onChange={(event) => updateSettings({ days: Number(event.target.value) })}
           >
             {DAY_CHOICES.map((choice) => (
-              <option key={choice} value={choice}>
+              <NativeSelectOption key={choice} value={choice}>
                 {choice}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </label>
-        <div className="plan-nav">
-          <button
-            type="button"
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
             aria-label={t.plan.print.previous}
             onClick={() => setOffset(offset - 1)}
           >
-            ‹
-          </button>
-          <button type="button" onClick={() => setOffset(0)} disabled={offset === 0}>
+            <ChevronLeftIcon />
+          </Button>
+          <Button variant="outline" onClick={() => setOffset(0)} disabled={offset === 0}>
             {t.plan.print.today}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
             aria-label={t.plan.print.next}
             onClick={() => setOffset(offset + 1)}
           >
-            ›
-          </button>
+            <ChevronRightIcon />
+          </Button>
         </div>
-        <button type="button" className="primary" onClick={() => window.print()}>
+        <Button className="ml-auto" onClick={() => window.print()}>
+          <PrintIcon />
           {t.plan.print.action}
-        </button>
+        </Button>
       </div>
 
-      <header className="print-header">
-        <h1>{t.plan.print.title}</h1>
-        <span className="print-range">{formatWeek(days)}</span>
+      <header className="mb-3 flex flex-wrap items-baseline gap-x-4 border-0 border-b-2 border-foreground print:border-black">
+        <h1 className="mt-0 mb-1 text-2xl font-bold">{t.plan.print.title}</h1>
+        <span className={MUTED}>{formatWeek(days)}</span>
       </header>
 
       {settings.template === 'week' ? (
-        <div className="print-week">
+        <div>
           {days.map((day) => (
-            <section key={day} className="print-day">
-              <h2>{formatDay(day)}</h2>
-              {dayEntries(day).map(row)}
+            <section key={day} className="mb-3.5 break-inside-avoid">
+              <h2 className="mt-0 mb-1 border-0 border-b border-border text-base font-semibold print:border-[#999]">
+                {formatDay(day)}
+              </h2>
+              {dayEntries(day).map((entry) => row(entry))}
             </section>
           ))}
         </div>
       ) : (
         chunkWeeks(days).map((week) => (
-          <table key={week[0]} className="print-calendar">
+          <table key={week[0]} className="mb-4 w-full table-fixed border-collapse">
             <thead>
               <tr>
                 {week.map((day) => (
-                  <th key={day}>{formatDay(day)}</th>
+                  <th key={day} className={cn(CELL, 'bg-background print:bg-[#f0f0f0]')}>
+                    {formatDay(day)}
+                  </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               <tr>
                 {week.map((day) => (
-                  <td key={day}>{dayEntries(day).map(row)}</td>
+                  <td key={day} className={cn(CELL, 'h-[3.2rem]')}>
+                    {dayEntries(day).map((entry) => row(entry, true))}
+                  </td>
                 ))}
               </tr>
             </tbody>

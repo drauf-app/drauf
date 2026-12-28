@@ -1,5 +1,8 @@
 import { API_TOKEN_NAME_MAX_LENGTH, API_TOKEN_SCOPES, type ApiTokenScope } from '@drauf/shared';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { changePassword, updateProfile } from '../api/profile';
 import { type ApiTokenInfo, createApiToken, listApiTokens, revokeApiToken } from '../api/tokens';
 import { ApiError, setCurrentUser, useAuth } from '../auth/store';
@@ -16,13 +19,13 @@ export function ProfilePage() {
   }
 
   return (
-    <section className="profile">
-      <h2>{t.profile.title}</h2>
-      <div className="profile-head">
+    <section className="mx-auto w-full max-w-xl">
+      <h1 className="mt-1 mb-3 text-3xl font-bold">{t.profile.title}</h1>
+      <div className="flex min-w-0 items-center gap-4 rounded-lg border border-border bg-card p-4">
         <Avatar name={user.displayName} userId={user.id} url={user.avatarUrl} size="large" />
-        <div>
-          <strong>{user.displayName}</strong>
-          <p className="profile-username">
+        <div className="min-w-0">
+          <strong className="block truncate text-lg">{user.displayName}</strong>
+          <p className="mt-0.5 mb-0 truncate text-sm text-muted-foreground">
             {t.profile.username}: {user.username}
           </p>
         </div>
@@ -33,6 +36,25 @@ export function ProfilePage() {
     </section>
   );
 }
+
+/** A section heading below the page title. */
+function SectionTitle({ children }: { children: ReactNode }) {
+  return <h2 className="mt-8 mb-2 text-lg font-semibold">{children}</h2>;
+}
+
+/** Quiet helper text under a heading. */
+function Hint({ children }: { children: ReactNode }) {
+  return <p className="mt-0 mb-3 text-sm text-muted-foreground">{children}</p>;
+}
+
+/** A form's fields grouped in one card. */
+const FORM_CARD = 'flex flex-col gap-3 rounded-lg border border-border bg-card p-4';
+/** Stacked field with its caption. */
+const FIELD_LABEL = 'flex min-w-0 flex-col gap-1 text-sm text-muted-foreground';
+/** Submit button plus the inline status message. */
+const ACTIONS = 'flex flex-row flex-wrap items-center gap-3';
+const OK_TEXT = 'text-sm text-primary';
+const ERROR_TEXT = 'text-sm text-destructive';
 
 const TOKEN_DATE_FORMAT = new Intl.DateTimeFormat('de-DE', {
   day: '2-digit',
@@ -101,41 +123,46 @@ function TokensSection() {
   }
 
   return (
-    <section className="profile-form profile-tokens">
-      <h3>{t.profile.tokens.title}</h3>
-      <p className="profile-tokens-intro">{t.profile.tokens.intro}</p>
+    <section>
+      <SectionTitle>{t.profile.tokens.title}</SectionTitle>
+      <Hint>{t.profile.tokens.intro}</Hint>
 
       {revealed !== null && (
-        <div className="token-reveal">
-          <strong>
+        <div className="mb-4 flex flex-col gap-2 rounded-lg border border-primary bg-card p-4">
+          <strong className="min-w-0 break-words">
             {t.profile.tokens.revealTitle}: {revealed.name}
           </strong>
-          <p className="profile-tokens-intro">{t.profile.tokens.revealHint}</p>
-          <code className="token-value">{revealed.token}</code>
-          <div className="profile-form-actions">
-            <button type="button" onClick={() => void onCopy(revealed.token)}>
+          <p className="m-0 text-sm text-muted-foreground">{t.profile.tokens.revealHint}</p>
+          <code className="rounded-md bg-muted p-2 font-mono text-sm break-all select-all">
+            {revealed.token}
+          </code>
+          <div className={ACTIONS}>
+            <Button type="button" variant="secondary" onClick={() => void onCopy(revealed.token)}>
               {t.profile.tokens.copy}
-            </button>
-            <button type="button" onClick={() => setRevealed(null)}>
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setRevealed(null)}>
               {t.profile.tokens.done}
-            </button>
-            {copied && <span className="profile-ok">{t.profile.tokens.copied}</span>}
+            </Button>
+            {copied && <span className={OK_TEXT}>{t.profile.tokens.copied}</span>}
           </div>
         </div>
       )}
 
       {tokens.length === 0 ? (
-        <p className="profile-tokens-intro">{t.profile.tokens.empty}</p>
+        <p className="mt-0 mb-3 text-sm text-muted-foreground">{t.profile.tokens.empty}</p>
       ) : (
-        <ul className="token-list">
+        <ul className="m-0 mb-4 list-none overflow-hidden rounded-lg border border-border bg-card p-0">
           {tokens.map((token) => (
-            <li key={token.id} className="token-row">
-              <div className="token-row-main">
-                <strong>{token.name}</strong>
-                <span className="token-scopes">
+            <li
+              key={token.id}
+              className="flex items-center gap-3 border-0 border-t border-border px-4 py-3 first:border-t-0"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <strong className="truncate">{token.name}</strong>
+                <span data-token-scopes="" className="text-sm text-muted-foreground">
                   {token.scopes.map((scope) => t.profile.tokens.scopeLabels[scope]).join(', ')}
                 </span>
-                <span className="token-dates">
+                <span className="text-xs text-muted-foreground">
                   {t.profile.tokens.created} {TOKEN_DATE_FORMAT.format(new Date(token.createdAt))}
                   {' · '}
                   {t.profile.tokens.lastUsed}{' '}
@@ -144,18 +171,25 @@ function TokensSection() {
                     : TOKEN_DATE_FORMAT.format(new Date(token.lastUsedAt))}
                 </span>
               </div>
-              <button type="button" onClick={() => void onRevoke(token.id)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="shrink-0 text-destructive"
+                onClick={() => void onRevoke(token.id)}
+              >
                 {t.profile.tokens.revoke}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
       )}
 
-      <form className="token-create" onSubmit={(event) => void onCreate(event)}>
-        <label>
+      <form className={FORM_CARD} onSubmit={(event) => void onCreate(event)}>
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the Input inside is the control. */}
+        <label className={FIELD_LABEL}>
           {t.profile.tokens.name}
-          <input
+          <Input
             type="text"
             value={name}
             maxLength={API_TOKEN_NAME_MAX_LENGTH}
@@ -163,12 +197,19 @@ function TokensSection() {
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        <fieldset className="token-scope-picker">
-          <legend>{t.profile.tokens.scopes}</legend>
+        <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
+          <legend className="mb-1 p-0 text-sm text-muted-foreground">
+            {t.profile.tokens.scopes}
+          </legend>
           {API_TOKEN_SCOPES.map((scope) => (
-            <label key={scope} className="token-scope-option">
+            <label
+              key={scope}
+              className="flex min-h-9 cursor-pointer flex-row items-center gap-2 text-sm text-foreground pointer-coarse:min-h-11"
+            >
               <input
                 type="checkbox"
+                data-slot="token-scope"
+                className="size-4 shrink-0 accent-primary"
                 checked={scopes.includes(scope)}
                 onChange={(event) => toggleScope(scope, event.target.checked)}
               />
@@ -176,11 +217,11 @@ function TokensSection() {
             </label>
           ))}
         </fieldset>
-        <div className="profile-form-actions">
-          <button type="submit" disabled={name.trim() === '' || scopes.length === 0 || busy}>
+        <div className={ACTIONS}>
+          <Button type="submit" disabled={name.trim() === '' || scopes.length === 0 || busy}>
             {t.profile.tokens.create}
-          </button>
-          {failed && <span className="error">{t.common.error}</span>}
+          </Button>
+          {failed && <span className={ERROR_TEXT}>{t.common.error}</span>}
         </div>
       </form>
     </section>
@@ -211,10 +252,11 @@ function DisplayNameForm({ current }: { current: string }) {
   }
 
   return (
-    <form className="profile-form" onSubmit={(event) => void onSubmit(event)}>
-      <label>
+    <form className={cn(FORM_CARD, 'mt-4')} onSubmit={(event) => void onSubmit(event)}>
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: the Input inside is the control. */}
+      <label className={FIELD_LABEL}>
         {t.profile.displayName}
-        <input
+        <Input
           type="text"
           value={name}
           maxLength={128}
@@ -224,12 +266,12 @@ function DisplayNameForm({ current }: { current: string }) {
           }}
         />
       </label>
-      <div className="profile-form-actions">
-        <button type="submit" disabled={!changed || busy}>
+      <div className={ACTIONS}>
+        <Button type="submit" disabled={!changed || busy}>
           {t.common.save}
-        </button>
-        {message === 'saved' && <span className="profile-ok">{t.profile.saved}</span>}
-        {message === 'error' && <span className="error">{t.common.error}</span>}
+        </Button>
+        {message === 'saved' && <span className={OK_TEXT}>{t.profile.saved}</span>}
+        {message === 'error' && <span className={ERROR_TEXT}>{t.common.error}</span>}
       </div>
     </form>
   );
@@ -269,42 +311,47 @@ function PasswordForm() {
   }
 
   return (
-    <form className="profile-form" onSubmit={(event) => void onSubmit(event)}>
-      <h3>{t.profile.password.title}</h3>
-      <label>
-        {t.profile.password.current}
-        <input
-          type="password"
-          autoComplete="current-password"
-          value={current}
-          onChange={(event) => setCurrent(event.target.value)}
-        />
-      </label>
-      <label>
-        {t.profile.password.new}
-        <input
-          type="password"
-          autoComplete="new-password"
-          value={next}
-          onChange={(event) => setNext(event.target.value)}
-        />
-      </label>
-      <label>
-        {t.profile.password.repeat}
-        <input
-          type="password"
-          autoComplete="new-password"
-          value={repeat}
-          onChange={(event) => setRepeat(event.target.value)}
-        />
-      </label>
-      <div className="profile-form-actions">
-        <button type="submit" disabled={current === '' || next === '' || repeat === '' || busy}>
-          {t.profile.password.submit}
-        </button>
-        {changed && <span className="profile-ok">{t.profile.password.changed}</span>}
-        {message !== null && <span className="error">{message}</span>}
-      </div>
-    </form>
+    <section>
+      <SectionTitle>{t.profile.password.title}</SectionTitle>
+      <form className={FORM_CARD} onSubmit={(event) => void onSubmit(event)}>
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the Input inside is the control. */}
+        <label className={FIELD_LABEL}>
+          {t.profile.password.current}
+          <Input
+            type="password"
+            autoComplete="current-password"
+            value={current}
+            onChange={(event) => setCurrent(event.target.value)}
+          />
+        </label>
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the Input inside is the control. */}
+        <label className={FIELD_LABEL}>
+          {t.profile.password.new}
+          <Input
+            type="password"
+            autoComplete="new-password"
+            value={next}
+            onChange={(event) => setNext(event.target.value)}
+          />
+        </label>
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the Input inside is the control. */}
+        <label className={FIELD_LABEL}>
+          {t.profile.password.repeat}
+          <Input
+            type="password"
+            autoComplete="new-password"
+            value={repeat}
+            onChange={(event) => setRepeat(event.target.value)}
+          />
+        </label>
+        <div className={ACTIONS}>
+          <Button type="submit" disabled={current === '' || next === '' || repeat === '' || busy}>
+            {t.profile.password.submit}
+          </Button>
+          {changed && <span className={OK_TEXT}>{t.profile.password.changed}</span>}
+          {message !== null && <span className={ERROR_TEXT}>{message}</span>}
+        </div>
+      </form>
+    </section>
   );
 }
