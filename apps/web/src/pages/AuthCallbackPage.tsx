@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { exchangeOidcCode } from '../auth/store';
 import { useT } from '../i18n';
 
@@ -27,14 +29,19 @@ export function AuthCallbackPage() {
   }, [navigate]);
 
   return (
-    <div className="screen-center">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-background p-4">
       {failed ? (
-        <div className="card">
-          <p className="error">{t.authCallback.failed}</p>
-          <Link to="/login">{t.authCallback.backToLogin}</Link>
+        <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+          <p className="m-0 text-sm text-destructive">{t.authCallback.failed}</p>
+          <Link
+            to="/login"
+            className={cn(buttonVariants({ variant: 'outline' }), 'text-foreground no-underline')}
+          >
+            {t.authCallback.backToLogin}
+          </Link>
         </div>
       ) : (
-        <p>{t.authCallback.completing}</p>
+        <p className="m-0 text-muted-foreground">{t.authCallback.completing}</p>
       )}
     </div>
   );

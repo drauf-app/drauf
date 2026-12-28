@@ -79,8 +79,8 @@ describe('SettingsPage', () => {
     );
     const user = userEvent.setup();
 
-    const toggle = (await screen.findByLabelText('Cookidoo')) as HTMLInputElement;
-    expect(toggle.checked).toBe(true);
+    const toggle = await screen.findByRole('switch', { name: 'Cookidoo' });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
     await user.click(toggle);
     expect(JSON.parse(puts[0] ?? '{}')).toEqual({ key: 'import.provider.cookidoo', value: false });
     // The unconfigured LLM section explains itself instead of showing controls.
@@ -162,9 +162,9 @@ describe('SettingsPage', () => {
       </MemoryRouter>,
     );
 
-    const provider = (await screen.findByLabelText(/Cookidoo/)) as HTMLInputElement;
-    expect(provider.disabled).toBe(true);
-    expect(provider.checked).toBe(false);
+    const provider = await screen.findByRole('switch', { name: /Cookidoo/ });
+    expect(provider.getAttribute('aria-disabled')).toBe('true');
+    expect(provider.getAttribute('aria-checked')).toBe('false');
     const model = screen.getByLabelText(/Modell/) as HTMLInputElement;
     expect(model.disabled).toBe(true);
     expect(model.value).toBe('claude-haiku-5-5');

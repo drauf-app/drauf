@@ -14,7 +14,11 @@ export function RequireAuth() {
     }
   }, [auth.status]);
   if (auth.status === 'loading') {
-    return <div className="screen-center">{t.common.loading}</div>;
+    return (
+      <div className="flex min-h-dvh items-center justify-center p-4 text-muted-foreground">
+        {t.common.loading}
+      </div>
+    );
   }
   if (auth.status === 'signedOut') {
     return <Navigate to="/login" replace />;

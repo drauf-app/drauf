@@ -14,10 +14,14 @@ export function Avatar({
   url: string | null;
   size?: 'small' | 'large';
 }) {
-  const className = `avatar avatar-${size}`;
+  // Small: header and member rows; large: the profile page.
+  const className =
+    size === 'large'
+      ? 'inline-flex size-14 shrink-0 items-center justify-center rounded-full object-cover text-2xl font-semibold text-white select-none'
+      : 'inline-flex size-[1.7rem] shrink-0 items-center justify-center rounded-full object-cover text-[0.85rem] font-semibold text-white select-none';
   if (url !== null) {
     // Decorative: the display name is always rendered as text next to it.
-    return <img className={className} src={url} alt="" aria-hidden="true" />;
+    return <img data-avatar className={className} src={url} alt="" aria-hidden="true" />;
   }
   let hash = 0;
   for (const char of userId) {
@@ -25,6 +29,7 @@ export function Avatar({
   }
   return (
     <span
+      data-avatar
       className={className}
       aria-hidden="true"
       style={{ backgroundColor: `hsl(${hash} 45% 42%)` }}

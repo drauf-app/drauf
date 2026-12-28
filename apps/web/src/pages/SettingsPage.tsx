@@ -1,15 +1,29 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Switch } from '@/components/ui/switch';
 import { deleteIcon, uploadIcon } from '../api/admin-icons';
 import { fetchSettings, type InstanceSetting, updateSetting } from '../api/settings';
 import { fetchVersion, releasesUrl, type ServerVersion } from '../api/version';
 import { ApiError, apiJson } from '../auth/store';
 import { ItemIcon } from '../components/ItemIcon';
+import { CloseIcon } from '../components/icons';
 import { RemoteAccess } from '../components/RemoteAccess';
 import { useT } from '../i18n';
 import { refreshIconRegistry, useIconRegistry } from '../lib/icon-registry';
 
 const PROVIDER_PREFIX = 'import.provider.';
+
+/** Settings grouped in one card, one row per setting (iOS grouped list). */
+const GROUP = 'mb-5 overflow-hidden rounded-lg border border-border bg-card';
+const ROW =
+  'm-0 flex min-h-11 flex-row items-center justify-between gap-3 border-0 border-t border-border px-4 py-2.5 text-base text-foreground first:border-t-0';
+/** The setting's name with an optional "locked" hint below it. */
+const ROW_LABEL = 'flex min-w-0 flex-col gap-0.5';
+const LOCKED = 'text-xs text-muted-foreground italic';
+const SECTION_TITLE = 'mt-8 mb-2 text-lg font-semibold';
 
 function providerLabel(setting: InstanceSetting): string {
   const id = setting.key.slice(PROVIDER_PREFIX.length);
@@ -127,7 +141,11 @@ export function SettingsPage() {
   }
 
   if (settings === undefined) {
-    return <p className="placeholder">{error ? t.common.error : t.common.loading}</p>;
+    return (
+      <p className={error ? 'text-sm text-destructive' : 'text-muted-foreground'}>
+        {error ? t.common.error : t.common.loading}
+      </p>
+    );
   }
 
   const providers = settings.filter((setting) => setting.key.startsWith(PROVIDER_PREFIX));
@@ -147,16 +165,16 @@ export function SettingsPage() {
   function renderToggle(setting: InstanceSetting, label: string) {
     const locked = setting.envLock !== undefined;
     return (
-      <label key={setting.key} className="setting-row">
-        <span className="setting-label">
+      // biome-ignore lint/a11y/noLabelWithoutControl: the Switch renders the control.
+      <label key={setting.key} className={ROW}>
+        <span className={ROW_LABEL}>
           {label}
-          {locked && <span className="setting-locked">{t.settings.lockedByEnv}</span>}
+          {locked && <span className={LOCKED}>{t.settings.lockedByEnv}</span>}
         </span>
-        <input
-          type="checkbox"
+        <Switch
           checked={setting.effective === true}
           disabled={locked}
-          onChange={(event) => save(setting.key, event.target.checked)}
+          onCheckedChange={(checked) => save(setting.key, checked)}
         />
       </label>
     );
@@ -164,31 +182,35 @@ export function SettingsPage() {
 
   return (
     <section>
-      <h1>{t.settings.title}</h1>
-      <p className="placeholder">{t.settings.intro}</p>
+      <h1 className="mt-1 mb-3 text-3xl font-bold">{t.settings.title}</h1>
+      <p className="mt-0 mb-3 text-sm text-muted-foreground">{t.settings.intro}</p>
 
-      <h2>{t.settings.importSection}</h2>
-      <div className="settings-group">
+      <h2 className={SECTION_TITLE}>{t.settings.importSection}</h2>
+      <div className={GROUP}>
         {providers.map((setting) => renderToggle(setting, providerLabel(setting)))}
       </div>
 
-      <h2>{t.settings.categorizeSection}</h2>
+      <h2 className={SECTION_TITLE}>{t.settings.categorizeSection}</h2>
       {categorizeEnabled !== undefined && categorizeEnabled.envLock === false ? (
-        <p className="placeholder">{t.settings.categorizeUnconfigured}</p>
+        <p className="mt-0 mb-3 text-sm text-muted-foreground">
+          {t.settings.categorizeUnconfigured}
+        </p>
       ) : (
-        <div className="settings-group">
+        <div className={GROUP}>
           {categorizeEnabled !== undefined &&
             renderToggle(categorizeEnabled, t.settings.categorizeEnabled)}
           {categorizeModel !== undefined && (
-            <label className="setting-row setting-row-text">
-              <span className="setting-label">
+            // biome-ignore lint/a11y/noLabelWithoutControl: the Input inside is the control.
+            <label className={`${ROW} flex-wrap`}>
+              <span className={ROW_LABEL}>
                 {t.settings.categorizeModel}
                 {categorizeModel.envLock !== undefined && (
-                  <span className="setting-locked">{t.settings.lockedByEnv}</span>
+                  <span className={LOCKED}>{t.settings.lockedByEnv}</span>
                 )}
               </span>
-              <input
+              <Input
                 type="text"
+                className="w-auto min-w-0 max-w-56 flex-1"
                 defaultValue={String(categorizeModel.effective)}
                 maxLength={100}
                 disabled={categorizeModel.envLock !== undefined}
@@ -206,78 +228,89 @@ export function SettingsPage() {
 
       {iconsPack !== undefined && (
         <>
-          <h2>{t.settings.iconsSection}</h2>
-          <div className="settings-group">
-            <label className="setting-row">
-              <span className="setting-label">
+          <h2 className={SECTION_TITLE}>{t.settings.iconsSection}</h2>
+          <div className={GROUP}>
+            {/* biome-ignore lint/a11y/noLabelWithoutControl: the select inside is the control. */}
+            <label className={ROW}>
+              <span className={ROW_LABEL}>
                 {t.settings.iconsPack}
                 {iconsPack.envLock !== undefined && (
-                  <span className="setting-locked">{t.settings.lockedByEnv}</span>
+                  <span className={LOCKED}>{t.settings.lockedByEnv}</span>
                 )}
               </span>
-              <select
+              <NativeSelect
                 value={String(iconsPack.effective)}
                 disabled={iconsPack.envLock !== undefined}
                 onChange={(event) => save(iconsPack.key, event.target.value)}
               >
                 {(iconsPack.values ?? []).map((value) => (
-                  <option key={value} value={value}>
+                  <NativeSelectOption key={value} value={value}>
                     {t.settings.packNames[value as keyof typeof t.settings.packNames] ?? value}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
 
-            <form className="icon-upload" onSubmit={(event) => void onIconUpload(event)}>
-              <span className="setting-label">{t.settings.iconsUpload}</span>
-              <input
-                type="file"
-                accept=".svg,.png,.webp"
-                aria-label={t.settings.iconsFile}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  setIconFile(file);
-                  if (file !== undefined && iconKey === '') {
-                    setIconKey(
-                      file.name
-                        .replace(/\.(svg|png|webp)$/i, '')
-                        .replaceAll(/[^A-Za-z0-9._-]/g, '-')
-                        .replace(/^[^A-Za-z0-9]+/, ''),
-                    );
-                  }
-                }}
-              />
-              <input
-                type="text"
-                value={iconKey}
-                maxLength={48}
-                placeholder={t.settings.iconsKey}
-                aria-label={t.settings.iconsKey}
-                pattern="[A-Za-z0-9][A-Za-z0-9._-]*"
-                onChange={(event) => setIconKey(event.target.value)}
-              />
-              <button type="submit" className="primary" disabled={iconBusy}>
-                {t.settings.iconsUploadAction}
-              </button>
+            <form
+              className="m-0 flex flex-col gap-2 border-0 border-t border-border px-4 py-3 text-base text-foreground"
+              onSubmit={(event) => void onIconUpload(event)}
+            >
+              <span>{t.settings.iconsUpload}</span>
+              <div className="flex flex-row flex-wrap items-center gap-2">
+                <Input
+                  type="file"
+                  className="w-full min-w-0 file:mr-3 sm:w-auto sm:flex-1"
+                  accept=".svg,.png,.webp"
+                  aria-label={t.settings.iconsFile}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    setIconFile(file);
+                    if (file !== undefined && iconKey === '') {
+                      setIconKey(
+                        file.name
+                          .replace(/\.(svg|png|webp)$/i, '')
+                          .replaceAll(/[^A-Za-z0-9._-]/g, '-')
+                          .replace(/^[^A-Za-z0-9]+/, ''),
+                      );
+                    }
+                  }}
+                />
+                <Input
+                  type="text"
+                  className="w-auto min-w-0 flex-1 sm:max-w-44"
+                  value={iconKey}
+                  maxLength={48}
+                  placeholder={t.settings.iconsKey}
+                  aria-label={t.settings.iconsKey}
+                  pattern="[A-Za-z0-9][A-Za-z0-9._-]*"
+                  onChange={(event) => setIconKey(event.target.value)}
+                />
+                <Button type="submit" disabled={iconBusy}>
+                  {t.settings.iconsUploadAction}
+                </Button>
+              </div>
+              {iconError !== undefined && (
+                <p className="m-0 text-sm text-destructive">{iconError}</p>
+              )}
             </form>
-            {iconError !== undefined && <p className="error">{iconError}</p>}
 
             {registry.icons.length === 0 ? (
-              <p className="placeholder">{t.settings.iconsEmpty}</p>
+              <p className={`${ROW} text-muted-foreground`}>{t.settings.iconsEmpty}</p>
             ) : (
-              <ul className="admin-icons">
+              <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 border-0 border-t border-border px-4 py-2 pr-2">
                 {registry.icons.map((icon) => (
-                  <li key={icon.id}>
+                  <li key={icon.id} className="flex min-w-0 items-center gap-1.5">
                     <ItemIcon icon={icon.id} />
-                    <code>{icon.id}</code>
-                    <button
-                      type="button"
-                      className="icon-button danger"
+                    <code className="truncate text-xs text-muted-foreground">{icon.id}</code>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive"
                       aria-label={`${t.settings.iconsDelete}: ${icon.id}`}
                       onClick={() => onIconDelete(icon.url)}
                     >
-                      ✕
-                    </button>
+                      <CloseIcon />
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -286,36 +319,43 @@ export function SettingsPage() {
         </>
       )}
 
-      <h2>{t.settings.catalogSection}</h2>
-      <div className="settings-group">
-        <p className="setting-row">
-          <span className="setting-label">{t.settings.catalogIntro}</span>
-          <Link to="/settings/items">{t.settings.catalogLink}</Link>
+      <h2 className={SECTION_TITLE}>{t.settings.catalogSection}</h2>
+      <div className={GROUP}>
+        <p className={ROW}>
+          <span className="min-w-0">{t.settings.catalogIntro}</span>
+          <Link to="/settings/items" className="shrink-0 font-medium text-primary">
+            {t.settings.catalogLink}
+          </Link>
         </p>
       </div>
 
       <RemoteAccess />
 
-      <h2>{t.settings.updatesSection}</h2>
-      <div className="settings-group">
+      <h2 className={SECTION_TITLE}>{t.settings.updatesSection}</h2>
+      <div className={GROUP}>
         {version !== undefined && (
-          <p className="setting-row">
-            <span className="setting-label">{t.settings.versionLabel}</span>
-            <a href={releasesUrl(version.version)} target="_blank" rel="noreferrer">
+          <p className={ROW}>
+            <span>{t.settings.versionLabel}</span>
+            <a
+              className="text-primary"
+              href={releasesUrl(version.version)}
+              target="_blank"
+              rel="noreferrer"
+            >
               {version.version}
               {version.commit !== null ? ` (${version.commit.slice(0, 7)})` : ''}
             </a>
           </p>
         )}
         {updatesToggle !== undefined && renderToggle(updatesToggle, t.settings.updatesToggle)}
-        <div className="setting-row">
-          <button type="button" disabled={checking} onClick={checkNow}>
+        <div className={`${ROW} flex-wrap`}>
+          <Button variant="outline" disabled={checking} onClick={checkNow}>
             {t.settings.checkNow}
-          </button>
+          </Button>
           {update?.result != null &&
             (update.result.updateAvailable ? (
               <a
-                className="update-available"
+                className="text-sm font-semibold text-primary"
                 href={update.result.latestUrl}
                 target="_blank"
                 rel="noreferrer"
@@ -323,12 +363,12 @@ export function SettingsPage() {
                 {update.result.latestVersion} {t.settings.updateAvailable}
               </a>
             ) : (
-              <span className="setting-locked">{t.settings.upToDate}</span>
+              <span className={LOCKED}>{t.settings.upToDate}</span>
             ))}
         </div>
       </div>
 
-      {error && <p className="error">{t.common.error}</p>}
+      {error && <p className="text-sm text-destructive">{t.common.error}</p>}
     </section>
   );
 }

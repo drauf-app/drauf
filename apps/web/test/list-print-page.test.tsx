@@ -114,7 +114,9 @@ describe('ListPrintPage', () => {
 
     await screen.findByText('Zwiebeln');
     const headings = () =>
-      [...container.querySelectorAll('.print-group h2')].map((heading) => heading.textContent);
+      [...container.querySelectorAll('[data-print-group] h2')].map(
+        (heading) => heading.textContent,
+      );
     // Kaufland (the list's default store) reverses the household order.
     expect(headings()).toEqual(['Getränke', 'Obst']);
 
@@ -130,7 +132,7 @@ describe('ListPrintPage', () => {
     await screen.findByText('Zwiebeln');
     expect(screen.queryByText('Haferflocken')).toBeNull();
 
-    await user.click(screen.getByLabelText('Erledigte zeigen'));
+    await user.click(screen.getByRole('switch', { name: 'Erledigte zeigen' }));
     expect(screen.getByText('Haferflocken')).toBeTruthy();
     expect(screen.getByText('Zuletzt gekauft')).toBeTruthy();
   });
@@ -144,7 +146,7 @@ describe('ListPrintPage', () => {
     const { container } = renderPrint();
 
     await screen.findByText('Zwiebeln');
-    const columns = [...container.querySelectorAll('.print-list .print-column')];
+    const columns = [...container.querySelectorAll('[data-print-list] [data-print-column]')];
     expect(columns).toHaveLength(2);
     // One group per stack; store order (Getränke first) is preserved.
     expect(columns[0]?.textContent).toContain('Getränke');
@@ -187,11 +189,11 @@ describe('ListPrintPage', () => {
     expect(screen.getByText('Evtl. nicht in diesem Laden')).toBeTruthy();
     // Getränke (excluded) leaves the main list and renders in the block.
     expect(
-      [...container.querySelectorAll('.print-list .print-group h2')].map(
+      [...container.querySelectorAll('[data-print-list] [data-print-group] h2')].map(
         (heading) => heading.textContent,
       ),
     ).toEqual(['Obst']);
-    expect(container.querySelector('.print-excluded')?.textContent).toContain('Apfelsaft');
+    expect(container.querySelector('[data-print-excluded]')?.textContent).toContain('Apfelsaft');
   });
 
   it('prints merged quantities side by side', async () => {

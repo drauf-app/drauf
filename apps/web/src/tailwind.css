@@ -1,31 +1,53 @@
 /*
- * Stylesheet entry: shadcn/ui (on Base UI) styled with Tailwind CSS v4,
- * alongside the hand-written styles.css while screens migrate one by one.
- *
- * Layer order, lowest first:
- *   theme      Tailwind design tokens (CSS variables only)
- *   legacy     styles.css, used by every screen not yet migrated
- *   ui-reset   a small reset for shadcn components only ([data-slot])
- *   utilities  Tailwind utilities
- *
- * Tailwind's Preflight (global element reset) stays off until the last
- * screen has migrated: it would restyle headings, lists and form elements
- * everywhere. Its replacement for shadcn components is the ui-reset layer,
- * which also keeps the global button/input/select rules of styles.css out
- * of them.
+ * Stylesheet entry: Tailwind CSS v4 with its global reset (Preflight) for
+ * shadcn/ui on Base UI. Components carry their styling as utilities; this
+ * file only holds the colour tokens, their mapping onto shadcn's names, a few
+ * base rules and the icon classes.
  */
-@layer theme, legacy, ui-reset, utilities;
-
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+@import "tailwindcss";
 @import "tw-animate-css";
-@import "./styles.css" layer(legacy);
+
+/* Our tokens; dark mode follows the system setting (no `dark` class). */
+:root {
+  color-scheme: light dark;
+  /* The brand green, identical to the iOS app's accent colour. */
+  --accent: #167a47;
+  --accent-contrast: #ffffff;
+  --bg: #f6f7f6;
+  --surface: #ffffff;
+  --text: #1c1f1d;
+  --text-muted: #5c6660;
+  --border: #d9dedb;
+  --error: #b3261e;
+  --radius: 10px;
+  /* Item tile tint (#96): light icon + text on a lightened accent. */
+  --tile-bg: #4f9674;
+  --tile-fg: #ffffff;
+  --tile-fg-muted: rgb(255 255 255 / 78%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Dark accent from the iOS asset catalogue; buttons flip to dark text. */
+    --accent: #4ecd86;
+    --accent-contrast: #0b1911;
+    --bg: #141716;
+    --surface: #1e2320;
+    --text: #e8ebe9;
+    --text-muted: #9aa49e;
+    --border: #343b37;
+    --error: #ff8a80;
+    /* Deeper, desaturated tile tint — a pastel would glow in the dark. */
+    --tile-bg: #23513b;
+    --tile-fg: #e8ebe9;
+    --tile-fg-muted: rgb(232 235 233 / 72%);
+  }
+}
 
 /*
- * shadcn's semantic colours, mapped onto our tokens from styles.css (which
- * already switch for dark mode via prefers-color-scheme). shadcn's own
- * variables are not declared: its --accent (a hover tint) would clash with
- * our --accent (the brand green), so the mapping lives in @theme only.
+ * shadcn's semantic colours, mapped onto our tokens. shadcn's own variables
+ * are not declared: its --accent (a hover tint) would clash with our --accent
+ * (the brand green), so the mapping lives in @theme only.
  */
 @theme inline {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -58,34 +80,71 @@
   --radius-4xl: 999px;
 }
 
-/* The part of Preflight the shadcn components rely on, for their elements
-   only. Above `legacy`, so styles.css element rules never leak into them. */
-@layer ui-reset {
-  [data-slot],
-  [data-slot]::before,
-  [data-slot]::after {
-    box-sizing: border-box;
-    margin: 0;
-    border: 0 solid;
+@layer base {
+  /* A bare `border` is a hairline in the theme colour, as in shadcn. */
+  *,
+  ::before,
+  ::after {
     border-color: var(--color-border);
   }
 
-  button[data-slot],
-  input[data-slot],
-  select[data-slot] {
-    padding: 0;
-    font: inherit;
-    color: inherit;
-    background: transparent;
-    border-radius: 0;
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    line-height: 1.5;
   }
 
-  a[data-slot] {
-    color: inherit;
-    text-decoration: inherit;
+  /* Plain text links keep a visible focus ring; buttons bring their own. */
+  a:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 1px;
   }
 
-  [data-slot] svg {
-    display: block;
+  /* Print views are black on white even in dark mode; the pages set their
+     own print colours, this covers the body around them. */
+  @media print {
+    body {
+      background: #ffffff;
+      color: #000000;
+    }
+  }
+}
+
+@layer components {
+  /* Small mono UI icons (inline SVG, currentColor). */
+  .ui-icon {
+    width: 1.1em;
+    height: 1.1em;
+    flex-shrink: 0;
+  }
+
+  /* Bundled OpenMoji line-art icons scale with the surrounding font size.
+     The SVG (black strokes on transparency) is used as an alpha mask painted
+     with the current text colour, so icons stay legible in dark mode. */
+  .openmoji {
+    display: inline-block;
+    width: 1.2em;
+    height: 1.2em;
+    vertical-align: -0.2em;
+    background-color: currentColor;
+    mask-image: var(--openmoji-url);
+    mask-size: contain;
+    mask-position: center;
+    mask-repeat: no-repeat;
+    -webkit-mask-image: var(--openmoji-url);
+    -webkit-mask-size: contain;
+    -webkit-mask-position: center;
+    -webkit-mask-repeat: no-repeat;
+  }
+
+  /* Colored instance icons render as plain images, sized like the mask
+     icons (#71). */
+  .icon-img {
+    display: inline-block;
+    width: 1.2em;
+    height: 1.2em;
+    vertical-align: -0.2em;
+    object-fit: contain;
   }
 }

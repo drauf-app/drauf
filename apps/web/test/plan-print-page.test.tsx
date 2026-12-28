@@ -94,7 +94,7 @@ describe('PlanPrintPage', () => {
     const { container } = renderPrint();
 
     await screen.findByText('Kuchen backen');
-    const labels = [...container.querySelectorAll('.print-slot .print-slot-name')];
+    const labels = [...container.querySelectorAll('[data-print-slot] [data-print-slot-name]')];
     // Both rows carry the label span so their lines start at the same x.
     expect(labels.map((label) => label.textContent)).toEqual(['Mittagessen', '']);
   });
