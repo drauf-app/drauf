@@ -387,6 +387,12 @@ describe('ListPage', () => {
         });
         expect(screen.queryByRole('button', { name: 'Merken' })).toBeNull();
       } finally {
+        // Let timeouts queued meanwhile (Base UI's included) run first:
+        // dropping them leaves state behind that breaks later tests' menu
+        // clicks (seen with jsdom 31).
+        await act(async () => {
+          vi.runOnlyPendingTimers();
+        });
         vi.useRealTimers();
       }
     });
