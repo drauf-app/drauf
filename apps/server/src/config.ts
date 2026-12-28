@@ -7,8 +7,7 @@ const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
 export type DatabaseConfig =
-  | { dialect: 'postgres'; url: string }
-  | { dialect: 'sqlite'; file: string };
+  { dialect: 'postgres'; url: string } | { dialect: 'sqlite'; file: string };
 
 export interface OidcConfig {
   issuer: string;

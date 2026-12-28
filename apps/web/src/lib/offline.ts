@@ -1,11 +1,7 @@
 import { ApiError, apiFetch } from '../auth/store';
 
 export type OfflineOpType =
-  | 'entry.add'
-  | 'entry.setFields'
-  | 'entry.check'
-  | 'entry.uncheck'
-  | 'entry.delete';
+  'entry.add' | 'entry.setFields' | 'entry.check' | 'entry.uncheck' | 'entry.delete';
 
 export interface OfflineOp {
   /** Client-generated operation id; the server deduplicates replays by it. */

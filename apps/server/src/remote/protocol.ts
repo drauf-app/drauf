@@ -28,8 +28,7 @@ export interface PairingPayload {
  * `ts` (Unix ms) guards client-sent messages against replay of old captures.
  */
 export type ClientSignalMessage =
-  | { t: 'ice-request'; ts: number }
-  | { t: 'offer'; sdp: string; ts: number };
+  { t: 'ice-request'; ts: number } | { t: 'offer'; sdp: string; ts: number };
 
 export type ServerSignalMessage =
   | { t: 'ice-config'; iceServers: IceServer[] }
