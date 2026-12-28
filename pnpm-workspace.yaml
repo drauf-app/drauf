@@ -10,10 +10,9 @@ allowBuilds:
 # Supply chain (#140): never resolve a version published less than 7 days
 # ago, so a hijacked release has time to be caught and yanked first.
 minimumReleaseAge: 10080
-# Exact versions already locked before the rule existed; each entry can go
-# once that version is older than 7 days (all by 2026-12-07).
-minimumReleaseAgeExclude:
-  - cross-spawn@7.1.2
-  - mediabunny@1.66.5
-  - werift@0.29.1
-  - ws@8.23.1
+
+overrides:
+  # drizzle-kit (dev only, migration generator) still pins esbuild 0.25 and,
+  # through @esbuild-kit, 0.18; both fall under GHSA-67mh-4wv8-2f99 (the dev
+  # server answers any website's requests). Drop once drizzle-kit moves on.
+  "esbuild@<0.28.1": 0.28.2
