@@ -32,24 +32,22 @@ Dependabot proposes grouped updates weekly.
 
 ## Web UI
 
-The web app is moving, one screen at a time, from hand-written components
-and `apps/web/src/styles.css` to [shadcn/ui](https://ui.shadcn.com) on
-[Base UI](https://base-ui.com), styled with Tailwind CSS v4. New UI should use
-the components in `apps/web/src/components/ui/`.
+The web app uses [shadcn/ui](https://ui.shadcn.com) on
+[Base UI](https://base-ui.com), styled with Tailwind CSS v4. Build UI from the
+components in `apps/web/src/components/ui/` and style it with utilities;
+there are no page stylesheets.
 
 - **Look:** close to the iOS app. Touch targets are 44px on touch screens,
   form fields use 16px text on phones (iOS Safari zooms in on anything
   smaller), and selects stay native so phones show their own picker.
-- **Colours** come from the tokens in `styles.css` (`--accent`, `--surface`,
-  …), mapped onto shadcn's names in `apps/web/src/tailwind.css`. Dark mode
-  follows the system setting; there is no `dark` class.
-- **Stylesheets:** `tailwind.css` is the entry. Until the last screen has
-  migrated, Tailwind's global reset (Preflight) stays off and `styles.css`
-  sits in its own lower layer, so screens not yet migrated look as before.
-  Without Preflight, elements keep the browser's border defaults: give every
-  border a colour (`border border-border`, not just `border`), and clear the
-  other sides before a dashed or one-sided border (`border-0 border-t
-  border-dashed`). `divide-*` doesn't work yet; put the border on the rows.
+- **Colours** come from the tokens at the top of `apps/web/src/tailwind.css`
+  (`--accent`, `--surface`, …), mapped onto shadcn's names (`primary`,
+  `card`, `muted-foreground`, …). Dark mode follows the system setting; there
+  is no `dark` class.
+- **Stylesheet:** `tailwind.css` is the only one: Tailwind with its global
+  reset (Preflight), the tokens, a few base rules and the icon classes. Print
+  views use the `print:` variant.
+- **Tests** query roles, labels or `data-*` attributes, never style classes.
 
 Adding a component with the shadcn CLI copies its source into
 `components/ui/`. Review everything it writes before committing:
@@ -65,6 +63,10 @@ pnpm dlx shadcn@4.23.0 add <component>
   Remove it, along with any other package you didn't ask for.
 - Pin every new dependency exactly and run `pnpm exec biome check --write`
   on the new files.
+- If the CLI stops to ask whether to overwrite an existing component (our
+  `button.tsx`, for example, is customised), answer no, or skip the CLI:
+  `pnpm dlx shadcn@4.23.0 view <component>` prints the source, which you can
+  adapt by hand.
 
 ### Checking UI changes in a browser
 

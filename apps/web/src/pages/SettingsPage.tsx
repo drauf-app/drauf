@@ -259,7 +259,7 @@ export function SettingsPage() {
               <div className="flex flex-row flex-wrap items-center gap-2">
                 <Input
                   type="file"
-                  className="w-full min-w-0 sm:w-auto sm:flex-1"
+                  className="w-full min-w-0 file:mr-3 sm:w-auto sm:flex-1"
                   accept=".svg,.png,.webp"
                   aria-label={t.settings.iconsFile}
                   onChange={(event) => {
