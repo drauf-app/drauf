@@ -229,9 +229,11 @@ export function CatalogItemsPage() {
             {item.variants.length > 0 && <> · {item.variants.join(' · ')}</>}
           </span>
         </span>
-        <span className="ml-auto flex min-w-0 flex-wrap items-center gap-1">
+        {/* Phones: edit and delete next to the name, the selects on their own
+            line below; from sm up everything shares one line. */}
+        <span className="order-last flex min-w-0 basis-full items-center gap-1 pl-8 sm:order-none sm:ml-auto sm:basis-auto sm:pl-0">
           <NativeSelect
-            className="min-w-0 max-w-44"
+            className="min-w-0 flex-1 sm:max-w-44 sm:flex-none"
             aria-label={`${t.catalogItems.category}: ${item.name}`}
             value={item.categoryId ?? ''}
             onChange={(event) =>
@@ -249,7 +251,7 @@ export function CatalogItemsPage() {
           </NativeSelect>
           {stores.length > 0 && (
             <NativeSelect
-              className="min-w-0 max-w-40"
+              className="min-w-0 flex-1 sm:max-w-40 sm:flex-none"
               aria-label={`${t.catalogItems.store}: ${item.name}`}
               value={item.storeId ?? ''}
               onChange={(event) =>
@@ -266,6 +268,8 @@ export function CatalogItemsPage() {
               ))}
             </NativeSelect>
           )}
+        </span>
+        <span className="ml-auto flex items-center sm:order-last sm:ml-0">
           <Button
             variant="ghost"
             size="icon"
