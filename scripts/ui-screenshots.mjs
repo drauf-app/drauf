@@ -50,6 +50,14 @@ const SCREENS = [
   '13-stores',
   '14-store-dialog',
   '15-icon-picker',
+  '16-catalog',
+  '17-import',
+  '18-stats',
+  '19-settings',
+  '20-profile',
+  '21-list-print',
+  '22-plan-print',
+  '23-login',
 ];
 const SCHEMES = ['light', 'dark'];
 
@@ -462,6 +470,30 @@ async function capture(name) {
       'icon grid',
     );
     await shot('15-icon-picker');
+
+    // The remaining pages: loaded once a heading shows and "Lädt …" is gone.
+    const pageShot = async (path, name) => {
+      await navigate(path);
+      await waitFor(
+        () =>
+          evaluate(
+            `!!document.querySelector('h1, h2') && !document.body.textContent.includes('Lädt')`,
+          ),
+        name,
+      );
+      await sleep(400);
+      await shot(name);
+    };
+    await pageShot('/settings/items', '16-catalog');
+    await pageShot('/import', '17-import');
+    await pageShot('/stats', '18-stats');
+    await pageShot('/settings', '19-settings');
+    await pageShot('/profile', '20-profile');
+    await pageShot(`/lists/${listId}/print`, '21-list-print');
+    await pageShot('/plan/print', '22-plan-print');
+    // Signed out: the refresh token goes, the app lands on the login page.
+    await evaluate(`localStorage.removeItem('drauf.refresh-token')`);
+    await pageShot('/login', '23-login');
 
     report[scheme] = {
       externalRequests: external,

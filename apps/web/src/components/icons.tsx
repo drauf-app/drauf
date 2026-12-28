@@ -121,6 +121,14 @@ export function CloseIcon({ className }: IconProps = {}) {
   );
 }
 
+export function MinusIcon({ className }: IconProps = {}) {
+  return (
+    <Icon className={className}>
+      <path d="M5.5 12h13" />
+    </Icon>
+  );
+}
+
 export function PlusIcon({ className }: IconProps = {}) {
   return (
     <Icon className={className}>

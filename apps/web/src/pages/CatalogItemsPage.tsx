@@ -1,4 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 import {
   type AdminCatalogItem,
   type AdminCatalogItemPatch,
@@ -11,9 +17,13 @@ import { fetchStores } from '../api/stores';
 import type { Category, StoreWithOrder } from '../api/types';
 import { IconPicker } from '../components/IconPicker';
 import { ItemIcon } from '../components/ItemIcon';
+import { EditIcon, TrashIcon } from '../components/icons';
 import { useT } from '../i18n';
 
 const PAGE_SIZE = 50;
+/** Rows grouped in one card, separated by hairlines (iOS grouped list). */
+const GROUPED_LIST = 'm-0 list-none overflow-hidden rounded-lg border border-border bg-card p-0';
+const GROUPED_ROW = 'border-0 border-t border-border first:border-t-0';
 const UPDATED_FORMAT = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' });
 
 /**
@@ -145,15 +155,16 @@ export function CatalogItemsPage() {
   }
 
   if (items === undefined) {
-    return <p className="placeholder">{t.common.loading}</p>;
+    return <p className="text-muted-foreground">{t.common.loading}</p>;
   }
 
   function row(item: AdminCatalogItem) {
     if (editing?.nameNormalized === item.nameNormalized) {
       return (
-        <li key={item.nameNormalized} className="catalog-item">
+        <li key={item.nameNormalized} className={cn('px-2.5 py-2', GROUPED_ROW)}>
+          {/* flex-wrap: an opened icon picker takes the full row below. */}
           <form
-            className="catalog-item-edit"
+            className="flex flex-row flex-wrap items-center gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               handleEditSave(item);
@@ -165,141 +176,154 @@ export function CatalogItemsPage() {
               pickLabel={t.catalogItems.pickIcon}
               onChange={(icon) => setEditing({ ...editing, icon })}
             />
-            <input
+            <Input
               type="text"
+              className="w-auto min-w-40 flex-1"
               value={editing.name}
               maxLength={100}
               aria-label={t.catalogItems.name}
-              // biome-ignore lint/a11y/noAutofocus: the form only appears on an explicit edit action.
               autoFocus
               onChange={(event) => setEditing({ ...editing, name: event.target.value })}
             />
-            <button type="submit">{t.common.save}</button>
-            <button type="button" onClick={() => setEditing(undefined)}>
+            <Button type="submit" size="sm">
+              {t.common.save}
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setEditing(undefined)}>
               {t.common.cancel}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => {
                 setEditing(undefined);
                 apply(item.nameNormalized, { clearVariants: true, clearLastUsed: true });
               }}
             >
               {t.catalogItems.resetLearned}
-            </button>
+            </Button>
           </form>
         </li>
       );
     }
     return (
-      <li key={item.nameNormalized} className="catalog-item">
-        <span className="catalog-item-icon" aria-hidden="true">
+      <li
+        key={item.nameNormalized}
+        className={cn('flex flex-wrap items-center gap-2 py-1.5 pr-1.5 pl-3', GROUPED_ROW)}
+      >
+        <span className="inline-flex w-6 shrink-0 justify-center" aria-hidden="true">
           {item.icon !== null && <ItemIcon icon={item.icon} />}
         </span>
-        <span className="catalog-item-text">
-          <span className="catalog-item-name">
-            {item.name}
+        <span className="flex min-w-40 flex-1 flex-col">
+          <span className="flex min-w-0 items-center gap-2 font-medium">
+            <span className="truncate">{item.name}</span>
             {item.custom && (
-              <span className="catalog-item-badge">{t.catalogItems.customBadge}</span>
+              <Badge variant="outline" className="font-normal text-muted-foreground">
+                {t.catalogItems.customBadge}
+              </Badge>
             )}
           </span>
-          <span className="catalog-item-meta">
+          <span className="text-xs text-muted-foreground">
             {item.count}
             {t.catalogItems.usedSuffix} · {UPDATED_FORMAT.format(new Date(item.updatedAt))}
             {item.variants.length > 0 && <> · {item.variants.join(' · ')}</>}
           </span>
         </span>
-        <select
-          aria-label={`${t.catalogItems.category}: ${item.name}`}
-          value={item.categoryId ?? ''}
-          onChange={(event) =>
-            apply(item.nameNormalized, {
-              categoryId: event.target.value === '' ? null : event.target.value,
-            })
-          }
-        >
-          <option value="">{t.catalogItems.noCategory}</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
-        {stores.length > 0 && (
-          <select
-            aria-label={`${t.catalogItems.store}: ${item.name}`}
-            value={item.storeId ?? ''}
+        <span className="ml-auto flex min-w-0 flex-wrap items-center gap-1">
+          <NativeSelect
+            className="min-w-0 max-w-44"
+            aria-label={`${t.catalogItems.category}: ${item.name}`}
+            value={item.categoryId ?? ''}
             onChange={(event) =>
               apply(item.nameNormalized, {
-                storeId: event.target.value === '' ? null : event.target.value,
+                categoryId: event.target.value === '' ? null : event.target.value,
               })
             }
           >
-            <option value="">{t.catalogItems.anyStore}</option>
-            {stores.map((store) => (
-              <option key={store.id} value={store.id}>
-                {store.name}
-              </option>
+            <NativeSelectOption value="">{t.catalogItems.noCategory}</NativeSelectOption>
+            {categories.map((category) => (
+              <NativeSelectOption key={category.id} value={category.id}>
+                {category.name}
+              </NativeSelectOption>
             ))}
-          </select>
-        )}
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={`${t.catalogItems.edit}: ${item.name}`}
-          onClick={() =>
-            setEditing({
-              nameNormalized: item.nameNormalized,
-              name: item.name,
-              icon: item.icon ?? '',
-            })
-          }
-        >
-          ✎
-        </button>
-        <button
-          type="button"
-          className="icon-button danger"
-          aria-label={`${t.catalogItems.delete}: ${item.name}`}
-          onClick={() => handleDelete(item)}
-        >
-          ✕
-        </button>
+          </NativeSelect>
+          {stores.length > 0 && (
+            <NativeSelect
+              className="min-w-0 max-w-40"
+              aria-label={`${t.catalogItems.store}: ${item.name}`}
+              value={item.storeId ?? ''}
+              onChange={(event) =>
+                apply(item.nameNormalized, {
+                  storeId: event.target.value === '' ? null : event.target.value,
+                })
+              }
+            >
+              <NativeSelectOption value="">{t.catalogItems.anyStore}</NativeSelectOption>
+              {stores.map((store) => (
+                <NativeSelectOption key={store.id} value={store.id}>
+                  {store.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground"
+            aria-label={`${t.catalogItems.edit}: ${item.name}`}
+            onClick={() =>
+              setEditing({
+                nameNormalized: item.nameNormalized,
+                name: item.name,
+                icon: item.icon ?? '',
+              })
+            }
+          >
+            <EditIcon />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-destructive"
+            aria-label={`${t.catalogItems.delete}: ${item.name}`}
+            onClick={() => handleDelete(item)}
+          >
+            <TrashIcon />
+          </Button>
+        </span>
       </li>
     );
   }
 
   return (
-    <section className="catalog-admin">
-      <h1>{t.catalogItems.title}</h1>
-      <p className="placeholder">{t.catalogItems.intro}</p>
+    <section>
+      <h1 className="mt-1 mb-3 text-3xl font-bold">{t.catalogItems.title}</h1>
+      <p className="mt-0 mb-3 text-sm text-muted-foreground">{t.catalogItems.intro}</p>
 
-      <div className="catalog-admin-controls">
-        <input
+      <div className="my-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Input
           type="search"
+          className="w-auto min-w-48 flex-1"
           value={q}
           placeholder={t.catalogItems.searchPlaceholder}
           aria-label={t.catalogItems.searchPlaceholder}
           onChange={(event) => setQ(event.target.value)}
         />
-        <label className="catalog-admin-custom">
-          <input
-            type="checkbox"
-            checked={customOnly}
-            onChange={(event) => setCustomOnly(event.target.checked)}
-          />
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the Switch renders the control. */}
+        <label className="flex min-h-11 flex-row items-center gap-3 text-sm text-foreground">
+          <Switch checked={customOnly} onCheckedChange={setCustomOnly} />
           {t.catalogItems.customOnly}
         </label>
       </div>
 
-      {actionFailed && <p className="error">{t.common.error}</p>}
-      {items.length === 0 && <p className="placeholder">{t.catalogItems.empty}</p>}
-      <ul className="catalog-items">{items.map(row)}</ul>
+      {actionFailed && <p className="text-sm text-destructive">{t.common.error}</p>}
+      {items.length === 0 && <p className="text-muted-foreground">{t.catalogItems.empty}</p>}
+      {items.length > 0 && <ul className={GROUPED_LIST}>{items.map(row)}</ul>}
 
       {items.length < total && (
-        <button type="button" onClick={loadMore}>
+        <Button type="button" variant="outline" className="mt-3" onClick={loadMore}>
           {t.catalogItems.loadMore}
-        </button>
+        </Button>
       )}
     </section>
   );

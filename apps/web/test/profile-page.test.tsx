@@ -125,7 +125,7 @@ describe('ProfilePage API tokens', () => {
     const { container } = render(<ProfilePage />);
     expect(await screen.findByText('Home Assistant')).toBeTruthy();
     // The label shows up twice by design: on the row and as a checkbox.
-    expect(container.querySelector('.token-scopes')?.textContent).toBe('Wochenplan lesen');
+    expect(container.querySelector('[data-token-scopes]')?.textContent).toBe('Wochenplan lesen');
     expect(screen.getByText(/noch nie/)).toBeTruthy();
   });
 
@@ -185,10 +185,12 @@ describe('Avatar', () => {
     const { container, rerender } = render(
       <Avatar name="Resi" userId="user-1" url="/avatars/abc.png" />,
     );
-    expect(container.querySelector('img.avatar')?.getAttribute('src')).toBe('/avatars/abc.png');
+    expect(container.querySelector('img[data-avatar]')?.getAttribute('src')).toBe(
+      '/avatars/abc.png',
+    );
 
     rerender(<Avatar name="resi" userId="user-1" url={null} />);
-    const initials = container.querySelector('span.avatar');
+    const initials = container.querySelector('span[data-avatar]');
     expect(initials?.textContent).toBe('R');
     expect(initials?.getAttribute('style')).toContain('background-color');
   });

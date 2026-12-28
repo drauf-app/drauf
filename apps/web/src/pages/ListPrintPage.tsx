@@ -1,6 +1,11 @@
 import { parseIconId, splitVariants } from '@drauf/shared';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { ChevronLeftIcon, PrintIcon } from '@/components/icons';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 import { fetchCategories, fetchEntries, fetchList } from '../api/lists';
 import { fetchStores } from '../api/stores';
 import type { Category, EntryView, ListDetail, StoreWithOrder } from '../api/types';
@@ -37,6 +42,18 @@ function loadSettings(): ListPrintSettings {
   }
   return { showRecent: false, columns: 'auto' };
 }
+
+/** Page root: black on white on paper regardless of the screen theme. */
+const PRINT_PAGE =
+  'mx-auto max-w-[52rem] p-4 text-foreground print:max-w-none print:bg-white print:p-0 print:text-black';
+/** Screen-only toolbar, hidden when printing. */
+const PRINT_CONTROLS =
+  'mb-4 flex flex-wrap items-end gap-x-4 gap-y-2.5 rounded-lg border border-border bg-card px-4 py-3 print:hidden';
+const CONTROL_LABEL = 'flex min-w-0 flex-col gap-1 text-xs text-muted-foreground';
+const PRINT_HEADER =
+  'mb-3 flex flex-wrap items-baseline gap-x-4 border-0 border-b-2 border-foreground print:border-black';
+const GROUP_HEADING =
+  'mt-0 mb-1 flex items-center gap-1.5 border-0 border-b border-border pb-0.5 text-[0.85rem] font-semibold text-muted-foreground print:border-[#999] print:text-[#444]';
 
 const DATE_FORMAT = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' });
 
@@ -84,7 +101,7 @@ function PrintCategoryIcon({ icon }: { icon: string }) {
           ? fluentUrlForHex(ref.key)
           : registry.byId.get(icon)?.url;
   if (url !== undefined) {
-    return <img className="print-cat-icon" src={url} alt="" aria-hidden="true" />;
+    return <img className="size-[1em]" src={url} alt="" aria-hidden="true" />;
   }
   return ref.type === 'emoji' ? ref.emoji : null;
 }
@@ -95,16 +112,26 @@ function itemRow(entry: EntryView, checked: boolean) {
     .filter((part) => part !== '')
     .join(' · ');
   return (
-    <div key={entry.id} className="print-item">
-      <span className="print-box" aria-hidden="true">
+    <div key={entry.id} className="flex items-baseline gap-2.5 py-[0.22rem]">
+      {/* A real square to tick with a pen; ~4mm on paper, on the first line. */}
+      <span
+        className="mt-[0.2rem] inline-flex size-4 shrink-0 items-center justify-center self-start rounded-[2px] border-[1.5px] border-foreground text-[0.7rem] print:border-black"
+        aria-hidden="true"
+      >
         {checked ? '✓' : ''}
       </span>
-      <span className="print-item-name">
+      <span className="min-w-0 flex-1">
         {entry.name}
-        {extras !== '' && <span className="print-item-extra"> {extras}</span>}
-        {entry.note !== null && <span className="print-item-note">{entry.note}</span>}
+        {extras !== '' && (
+          <span className="text-muted-foreground print:text-[#444]"> {extras}</span>
+        )}
+        {entry.note !== null && (
+          <span className="block text-[0.8rem] text-muted-foreground print:text-[#444]">
+            {entry.note}
+          </span>
+        )}
       </span>
-      {quantities !== '' && <span className="print-item-qty">{quantities}</span>}
+      {quantities !== '' && <span className="whitespace-nowrap tabular-nums">{quantities}</span>}
     </div>
   );
 }
@@ -154,10 +181,10 @@ export function ListPrintPage() {
   }, [listId]);
 
   if (loadFailed) {
-    return <p className="error">{t.common.error}</p>;
+    return <p className="p-4 text-sm text-destructive">{t.common.error}</p>;
   }
   if (list === undefined || entries === undefined) {
-    return <p className="placeholder">{t.common.loading}</p>;
+    return <p className="p-4 text-muted-foreground">{t.common.loading}</p>;
   }
 
   const storeId = storeChoice === undefined ? list.defaultStoreId : storeChoice;
@@ -179,8 +206,12 @@ export function ListPrintPage() {
 
   function renderGroup(group: CategoryGroup) {
     return (
-      <section key={group.category?.id ?? 'uncategorized'} className="print-group">
-        <h2>
+      <section
+        key={group.category?.id ?? 'uncategorized'}
+        data-print-group
+        className="mb-3.5 break-inside-avoid"
+      >
+        <h2 className={GROUP_HEADING}>
           {group.category?.icon != null && <PrintCategoryIcon icon={group.category.icon} />}
           {group.category?.name ?? t.list.uncategorized}
         </h2>
@@ -190,32 +221,40 @@ export function ListPrintPage() {
   }
 
   return (
-    <div className="print-page">
+    <div className={PRINT_PAGE}>
       <style>{'@page { size: A4 portrait; margin: 12mm; }'}</style>
 
-      <div className="print-controls">
-        <Link to={`/lists/${listId}`}>{t.list.print.back}</Link>
+      <div className={PRINT_CONTROLS}>
+        <Link
+          to={`/lists/${listId}`}
+          className={cn(buttonVariants({ variant: 'outline' }), 'text-foreground no-underline')}
+        >
+          <ChevronLeftIcon />
+          {t.list.print.back}
+        </Link>
         {stores.length > 0 && (
-          <label>
+          // biome-ignore lint/a11y/noLabelWithoutControl: the NativeSelect inside is the control.
+          <label className={CONTROL_LABEL}>
             {t.list.storePicker}
-            <select
+            <NativeSelect
               value={storeId ?? ''}
               onChange={(event) =>
                 setStoreChoice(event.target.value === '' ? null : event.target.value)
               }
             >
-              <option value="">{t.list.householdOrder}</option>
+              <NativeSelectOption value="">{t.list.householdOrder}</NativeSelectOption>
               {stores.map((store) => (
-                <option key={store.id} value={store.id}>
+                <NativeSelectOption key={store.id} value={store.id}>
                   {store.name}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         )}
-        <label>
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the NativeSelect inside is the control. */}
+        <label className={CONTROL_LABEL}>
           {t.list.print.columns}
-          <select
+          <NativeSelect
             value={String(settings.columns)}
             onChange={(event) =>
               updateSettings({
@@ -224,64 +263,71 @@ export function ListPrintPage() {
               })
             }
           >
-            <option value="auto">{t.list.print.columnsAuto}</option>
-            <option value="1">1</option>
-            <option value="2">2</option>
-          </select>
+            <NativeSelectOption value="auto">{t.list.print.columnsAuto}</NativeSelectOption>
+            <NativeSelectOption value="1">1</NativeSelectOption>
+            <NativeSelectOption value="2">2</NativeSelectOption>
+          </NativeSelect>
         </label>
-        <label className="print-check">
-          <input
-            type="checkbox"
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the Switch renders the control. */}
+        <label className="flex min-h-9 flex-row items-center gap-2 text-sm text-foreground">
+          <Switch
             checked={settings.showRecent}
-            onChange={(event) => updateSettings({ showRecent: event.target.checked })}
+            onCheckedChange={(checked) => updateSettings({ showRecent: checked })}
           />
           {t.list.print.showRecent}
         </label>
-        <button type="button" className="primary" onClick={() => window.print()}>
+        <Button className="ml-auto" onClick={() => window.print()}>
+          <PrintIcon />
           {t.list.print.action}
-        </button>
+        </Button>
       </div>
 
-      <header className="print-header">
-        <h1>{list.name}</h1>
-        <span className="print-range">
+      <header className={PRINT_HEADER}>
+        <h1 className="mt-0 mb-1 text-2xl font-bold">{list.name}</h1>
+        <span className="text-muted-foreground print:text-[#444]">
           {[selectedStore?.name, DATE_FORMAT.format(new Date())]
             .filter((part) => part !== undefined)
             .join(' · ')}
         </span>
       </header>
 
-      {openCount === 0 && <p className="placeholder">{t.list.empty}</p>}
+      {openCount === 0 && <p className="text-muted-foreground">{t.list.empty}</p>}
       {columnCount === 2 ? (
-        <div className="print-list two-columns">
+        // Two explicit stacks, not CSS multicol: column balancing in paged media
+        // is engine-dependent and collapsed to one column in real print previews.
+        <div data-print-list className="grid grid-cols-2 gap-x-10">
           {splitGroups(carriedGroups).map((column, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: exactly two stable columns.
-            <div key={index} className="print-column">
+            <div key={index} data-print-column className="min-w-0">
               {column.map(renderGroup)}
             </div>
           ))}
         </div>
       ) : (
-        <div className="print-list">{carriedGroups.map(renderGroup)}</div>
+        <div data-print-list>{carriedGroups.map(renderGroup)}</div>
       )}
 
       {excludedGroups.length > 0 && (
-        <section className="print-excluded">
-          <h2 className="print-excluded-heading">{t.list.notInStore}</h2>
+        <section data-print-excluded className="mt-5">
+          <h2 className="mt-0 mb-1.5 border-0 border-b border-dashed border-border pb-0.5 text-[0.85rem] font-medium text-muted-foreground italic print:border-[#999] print:text-[#444]">
+            {t.list.notInStore}
+          </h2>
           {excludedGroups.map(renderGroup)}
         </section>
       )}
 
       {elsewhereGroups.length > 0 && (
-        <section className="print-excluded">
-          <h2 className="print-excluded-heading">{t.list.otherStores}</h2>
+        <section data-print-excluded className="mt-5">
+          <h2 className="mt-0 mb-1.5 border-0 border-b border-dashed border-border pb-0.5 text-[0.85rem] font-medium text-muted-foreground italic print:border-[#999] print:text-[#444]">
+            {t.list.otherStores}
+          </h2>
           {elsewhereGroups.map(renderGroup)}
         </section>
       )}
 
       {settings.showRecent && recent.length > 0 && (
-        <section className="print-recent">
-          <h2>{t.list.recent}</h2>
+        <section className="mt-6 text-muted-foreground print:text-[#444]">
+          <h2 className={GROUP_HEADING}>{t.list.recent}</h2>
           {recent.map((entry) => itemRow(entry, true))}
         </section>
       )}

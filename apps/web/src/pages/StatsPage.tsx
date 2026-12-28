@@ -1,6 +1,14 @@
 import { type ReactNode, useEffect, useState } from 'react';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { cn } from '@/lib/utils';
 import { fetchStats, type HouseholdStats } from '../api/stats';
 import { useT } from '../i18n';
+
+/** One chart: a card with a small heading. */
+const CARD = 'mb-3 rounded-lg border border-border bg-card px-4 py-3';
+const CARD_TITLE = 'mt-0 mb-2 text-[0.95rem] font-semibold';
+const SECTION_TITLE = 'mt-8 mb-2 text-lg font-semibold';
+const HINT = 'mt-0 mb-3 text-sm text-muted-foreground';
 
 const DATE_FORMAT = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' });
 
@@ -15,15 +23,24 @@ interface BarRow {
 function BarList({ rows }: { rows: BarRow[] }) {
   const max = Math.max(...rows.map((row) => row.value), 1);
   return (
-    <ul className="stat-bars">
+    <ul data-stat-bars="" className="m-0 flex list-none flex-col gap-1.5 p-0">
       {rows.map((row) => (
-        <li key={row.key}>
-          <span className="stat-label">{row.label}</span>
-          <span className="stat-bar" aria-hidden="true">
-            <span className="stat-bar-fill" style={{ width: `${(row.value / max) * 100}%` }} />
+        <li
+          key={row.key}
+          className="grid grid-cols-[minmax(7rem,1fr)_2fr_auto] items-center gap-x-2.5 text-sm"
+        >
+          <span className="truncate [&_a]:text-primary">{row.label}</span>
+          <span className="h-2.5 overflow-hidden rounded-full bg-primary/12" aria-hidden="true">
+            <span
+              data-stat-bar-fill=""
+              className="block h-full rounded-[inherit] bg-primary"
+              style={{ width: `${(row.value / max) * 100}%` }}
+            />
           </span>
-          <span className="stat-value">{row.value}</span>
-          {row.hint !== undefined && <span className="stat-hint">{row.hint}</span>}
+          <span className="min-w-[2ch] text-right tabular-nums">{row.value}</span>
+          {row.hint !== undefined && (
+            <span className="col-span-full text-xs text-muted-foreground">{row.hint}</span>
+          )}
         </li>
       ))}
     </ul>
@@ -52,44 +69,45 @@ export function StatsPage() {
   }, []);
 
   if (failed) {
-    return <p className="error">{t.common.error}</p>;
+    return <p className="text-sm text-destructive">{t.common.error}</p>;
   }
   if (stats === undefined) {
-    return <p className="placeholder">{t.common.loading}</p>;
+    return <p className="text-muted-foreground">{t.common.loading}</p>;
   }
 
   const topItems = period === '30d' ? stats.shopping.topItems30d : stats.shopping.topItems;
 
   return (
     <section>
-      <h1>{t.stats.title}</h1>
+      <h1 className="mt-1 mb-3 text-3xl font-bold">{t.stats.title}</h1>
 
-      <h2>{t.stats.shoppingSection}</h2>
+      <h2 className={SECTION_TITLE}>{t.stats.shoppingSection}</h2>
       {stats.shopping.totalPurchases === 0 ? (
-        <p className="placeholder">{t.stats.emptyShopping}</p>
+        <p className={HINT}>{t.stats.emptyShopping}</p>
       ) : (
         <>
           {stats.shopping.since !== null && (
-            <p className="stat-since">
+            <p className={HINT}>
               {t.stats.since} {DATE_FORMAT.format(new Date(stats.shopping.since))} ·{' '}
               {stats.shopping.totalPurchases}
               {t.stats.purchasesSuffix}
             </p>
           )}
-          <div className="stat-card">
-            <div className="stat-card-head">
-              <h3>{t.stats.topItems}</h3>
-              <select
+          <div className={CARD}>
+            <div className="mb-2 flex items-center justify-between gap-2.5">
+              <h3 className={cn(CARD_TITLE, 'mb-0')}>{t.stats.topItems}</h3>
+              <NativeSelect
+                size="sm"
                 aria-label={t.stats.period}
                 value={period}
                 onChange={(event) => setPeriod(event.target.value as '30d' | 'all')}
               >
-                <option value="30d">{t.stats.period30}</option>
-                <option value="all">{t.stats.periodAll}</option>
-              </select>
+                <NativeSelectOption value="30d">{t.stats.period30}</NativeSelectOption>
+                <NativeSelectOption value="all">{t.stats.periodAll}</NativeSelectOption>
+              </NativeSelect>
             </div>
             {topItems.length === 0 ? (
-              <p className="placeholder">{t.stats.emptyPeriod}</p>
+              <p className="m-0 text-sm text-muted-foreground">{t.stats.emptyPeriod}</p>
             ) : (
               <BarList
                 rows={topItems.map((item) => ({
@@ -100,8 +118,8 @@ export function StatsPage() {
               />
             )}
           </div>
-          <div className="stat-card">
-            <h3>{t.stats.byCategory}</h3>
+          <div className={CARD}>
+            <h3 className={CARD_TITLE}>{t.stats.byCategory}</h3>
             <BarList
               rows={stats.shopping.byCategory.map((row) => ({
                 key: row.name ?? '∅',
@@ -110,8 +128,8 @@ export function StatsPage() {
               }))}
             />
           </div>
-          <div className="stat-card">
-            <h3>{t.stats.byWeekday}</h3>
+          <div className={CARD}>
+            <h3 className={CARD_TITLE}>{t.stats.byWeekday}</h3>
             <BarList
               rows={stats.shopping.byWeekday.map((count, index) => ({
                 key: t.stats.weekdays[index] ?? String(index),
@@ -123,13 +141,13 @@ export function StatsPage() {
         </>
       )}
 
-      <h2>{t.stats.cookingSection}</h2>
+      <h2 className={SECTION_TITLE}>{t.stats.cookingSection}</h2>
       {stats.cooking.topRecipes.length === 0 ? (
-        <p className="placeholder">{t.stats.emptyCooking}</p>
+        <p className={HINT}>{t.stats.emptyCooking}</p>
       ) : (
         <>
-          <div className="stat-card">
-            <h3>{t.stats.topRecipes}</h3>
+          <div className={CARD}>
+            <h3 className={CARD_TITLE}>{t.stats.topRecipes}</h3>
             <BarList
               rows={stats.cooking.topRecipes.map((recipe) => ({
                 key: recipe.link ?? recipe.label,
@@ -147,8 +165,8 @@ export function StatsPage() {
             />
           </div>
           {stats.cooking.byCook.length > 0 && (
-            <div className="stat-card">
-              <h3>{t.stats.byCook}</h3>
+            <div className={CARD}>
+              <h3 className={CARD_TITLE}>{t.stats.byCook}</h3>
               <BarList
                 rows={stats.cooking.byCook.map((cook) => ({
                   key: cook.userId,
@@ -158,7 +176,7 @@ export function StatsPage() {
               />
             </div>
           )}
-          <p className="stat-since">
+          <p className={HINT}>
             {stats.cooking.distinctRecipes30d} {t.stats.variety}
           </p>
         </>

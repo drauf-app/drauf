@@ -1,14 +1,24 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 import { type ApplyInput, applyImport, type ImportPreview, previewImport } from '../api/import';
 import { fetchLists } from '../api/lists';
 import { fetchSlots } from '../api/plan';
 import type { List, MealSlot } from '../api/types';
 import { ApiError } from '../auth/store';
+import { MinusIcon, PlusIcon } from '../components/icons';
 import { ProxiedImage } from '../components/ProxiedImage';
 import { useT } from '../i18n';
 import { ingredientLabel, servingsFactor, toApplyItem } from '../lib/import';
 import { formatDay, isoDate } from '../lib/week';
+
+/** Rows grouped in one card, separated by hairlines (iOS grouped list). */
+const GROUPED_LIST = 'm-0 list-none overflow-hidden rounded-lg border border-border bg-card p-0';
+const GROUPED_ROW = 'border-0 border-t border-border first:border-t-0';
 
 function upcomingDays(count: number): string[] {
   const today = new Date();
@@ -161,132 +171,150 @@ export function ImportPage() {
   const factor = preview === undefined ? 1 : servingsFactor(preview.servings, servings);
 
   return (
-    <section className="import-page">
-      <h1>{t.import.title}</h1>
-      <form className="import-input" onSubmit={(event) => void onPreview(event)}>
-        <input
+    <section>
+      <h1 className="mt-1 mb-3 text-3xl font-bold">{t.import.title}</h1>
+      <form
+        className="mt-3 flex flex-row flex-wrap items-center gap-2"
+        onSubmit={(event) => void onPreview(event)}
+      >
+        <Input
           type="text"
+          className="w-auto min-w-0 flex-1"
           value={input}
           maxLength={4096}
           placeholder={t.import.inputPlaceholder}
           aria-label={t.import.inputLabel}
           onChange={(event) => setInput(event.target.value)}
         />
-        <button type="submit" className="primary" disabled={busy}>
+        <Button type="submit" disabled={busy}>
           {t.import.preview}
-        </button>
+        </Button>
       </form>
-      {error !== undefined && <p className="error">{error}</p>}
+      {error !== undefined && <p className="text-sm text-destructive">{error}</p>}
 
       {preview !== undefined && (
-        <div className="import-preview">
-          <div className="import-head">
+        <div className="mt-4 flex flex-col gap-3">
+          <div className="flex items-start gap-4">
             {preview.imageUrl !== null && (
-              <ProxiedImage className="import-image" imageUrl={preview.imageUrl} />
+              <ProxiedImage
+                className="size-28 shrink-0 rounded-lg object-cover"
+                imageUrl={preview.imageUrl}
+              />
             )}
-            <div>
-              <h2>{preview.title ?? preview.url}</h2>
-              <div className="import-servings">
-                <button
+            <div className="min-w-0 flex-1">
+              <h2 className="mt-0 mb-2 text-lg font-semibold break-words">
+                {preview.title ?? preview.url}
+              </h2>
+              <div className="flex items-center gap-2">
+                <Button
                   type="button"
+                  variant="outline"
+                  size="icon"
                   aria-label={t.import.fewerServings}
                   disabled={servings <= 1}
                   onClick={() => setServings(servings - 1)}
                 >
-                  −
-                </button>
-                <span>
+                  <MinusIcon />
+                </Button>
+                <span className="min-w-24 text-center tabular-nums">
                   {servings} {t.import.servings}
                 </span>
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="icon"
                   aria-label={t.import.moreServings}
                   onClick={() => setServings(servings + 1)}
                 >
-                  +
-                </button>
+                  <PlusIcon />
+                </Button>
               </div>
             </div>
           </div>
 
-          <h3>{t.import.ingredients}</h3>
-          <ul className="import-ingredients">
+          <h3 className="m-0 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t.import.ingredients}
+          </h3>
+          <ul className={GROUPED_LIST}>
             {preview.ingredients.map((ingredient, index) => (
-              <li key={ingredient.raw}>
-                <label>
+              <li key={ingredient.raw} className={GROUPED_ROW}>
+                <label className="flex min-h-11 flex-row items-center gap-3 px-3 py-1.5 text-base text-foreground">
                   <input
                     type="checkbox"
+                    data-slot="ingredient"
+                    className="size-4 shrink-0 accent-primary"
                     checked={selected.has(index)}
                     onChange={() => toggleIngredient(index)}
                   />
-                  {ingredientLabel(ingredient, factor)}
+                  <span className="min-w-0 break-words">{ingredientLabel(ingredient, factor)}</span>
                 </label>
               </li>
             ))}
           </ul>
 
-          <div className="import-targets">
-            <label className="import-target">
-              <input
-                type="checkbox"
-                checked={toList}
-                onChange={(event) => setToList(event.target.checked)}
-              />
-              {t.import.toList}
-            </label>
-            {toList && (
-              <select
-                aria-label={t.import.toList}
-                value={listId}
-                onChange={(event) => setListId(event.target.value)}
-              >
-                {lists.map((list) => (
-                  <option key={list.id} value={list.id}>
-                    {list.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            <label className="import-target">
-              <input
-                type="checkbox"
-                checked={toPlan}
-                onChange={(event) => setToPlan(event.target.checked)}
-              />
-              {t.import.toPlan}
-            </label>
-            {toPlan && (
-              <div className="import-plan-target">
-                <select
-                  aria-label={t.import.day}
-                  value={planDate}
-                  onChange={(event) => setPlanDate(event.target.value)}
+          <ul className={GROUPED_LIST}>
+            <li className={cn('flex flex-col gap-2 px-3 py-1.5', GROUPED_ROW)}>
+              {/* biome-ignore lint/a11y/noLabelWithoutControl: the Switch renders the control. */}
+              <label className="flex min-h-11 flex-row items-center justify-between gap-3 text-base text-foreground">
+                {t.import.toList}
+                <Switch checked={toList} onCheckedChange={setToList} />
+              </label>
+              {toList && (
+                <NativeSelect
+                  className="mb-1.5 w-full"
+                  aria-label={t.import.toList}
+                  value={listId}
+                  onChange={(event) => setListId(event.target.value)}
                 >
-                  {days.map((day) => (
-                    <option key={day} value={day}>
-                      {formatDay(day)}
-                    </option>
+                  {lists.map((list) => (
+                    <NativeSelectOption key={list.id} value={list.id}>
+                      {list.name}
+                    </NativeSelectOption>
                   ))}
-                </select>
-                <select
-                  aria-label={t.import.slot}
-                  value={slotId}
-                  onChange={(event) => setSlotId(event.target.value)}
-                >
-                  <option value="">{t.plan.noSlot}</option>
-                  {slots.map((slot) => (
-                    <option key={slot.id} value={slot.id}>
-                      {slot.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
+                </NativeSelect>
+              )}
+            </li>
+            <li className={cn('flex flex-col gap-2 px-3 py-1.5', GROUPED_ROW)}>
+              {/* biome-ignore lint/a11y/noLabelWithoutControl: the Switch renders the control. */}
+              <label className="flex min-h-11 flex-row items-center justify-between gap-3 text-base text-foreground">
+                {t.import.toPlan}
+                <Switch checked={toPlan} onCheckedChange={setToPlan} />
+              </label>
+              {toPlan && (
+                <div className="mb-1.5 flex flex-wrap gap-2">
+                  <NativeSelect
+                    className="min-w-36 flex-1"
+                    aria-label={t.import.day}
+                    value={planDate}
+                    onChange={(event) => setPlanDate(event.target.value)}
+                  >
+                    {days.map((day) => (
+                      <NativeSelectOption key={day} value={day}>
+                        {formatDay(day)}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                  <NativeSelect
+                    className="min-w-36 flex-1"
+                    aria-label={t.import.slot}
+                    value={slotId}
+                    onChange={(event) => setSlotId(event.target.value)}
+                  >
+                    <NativeSelectOption value="">{t.plan.noSlot}</NativeSelectOption>
+                    {slots.map((slot) => (
+                      <NativeSelectOption key={slot.id} value={slot.id}>
+                        {slot.name}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </div>
+              )}
+            </li>
+          </ul>
 
-          <button type="button" className="primary" disabled={busy} onClick={() => void onApply()}>
+          <Button type="button" size="lg" disabled={busy} onClick={() => void onApply()}>
             {t.import.apply}
-          </button>
+          </Button>
         </div>
       )}
     </section>

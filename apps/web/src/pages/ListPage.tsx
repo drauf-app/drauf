@@ -676,13 +676,13 @@ export function ListPage() {
   if (notFound) {
     return (
       <section>
-        <p className="error">{t.list.notFound}</p>
+        <p className="text-sm text-destructive">{t.list.notFound}</p>
         <Link to="/">{t.list.backToLists}</Link>
       </section>
     );
   }
   if (list === undefined || entries === undefined) {
-    return <p className="placeholder">{t.common.loading}</p>;
+    return <p className="text-muted-foreground">{t.common.loading}</p>;
   }
 
   const selectedStore = stores.find((store) => store.id === list.defaultStoreId);
@@ -926,7 +926,7 @@ export function ListPage() {
         </section>
       )}
 
-      {actionFailed && <p className="error">{t.common.error}</p>}
+      {actionFailed && <p className="text-sm text-destructive">{t.common.error}</p>}
 
       {groups.length === 0 && (
         // Centered, like the iOS "Alles erledigt" view.
