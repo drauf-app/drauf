@@ -21,8 +21,6 @@
     "varieties": ["gesalzen", "ungesalzen"]
   },
   { "name": "Cashewkerne", "synonyms": ["Cashews"], "icon": "🥜", "sizes": ["150 g", "200 g"] },
-  { "name": "Mandeln", "icon": "🥜", "sizes": ["200 g"] },
-  { "name": "Walnüsse", "icon": "🥜", "sizes": ["200 g"] },
   { "name": "Pistazien", "icon": "🥜", "sizes": ["150 g"] },
   { "name": "Popcorn", "synonyms": ["Popcornmais"], "icon": "🍿" },
   { "name": "Müsliriegel", "synonyms": ["Riegel"], "icon": "🍫" },

@@ -37,7 +37,12 @@
     "varieties": ["Cherry", "Rispe", "Fleisch", "Cocktail"]
   },
   { "name": "Gurke", "synonyms": ["Salatgurke", "Gurken"], "icon": "🥒" },
-  { "name": "Paprika", "icon": "🫑", "varieties": ["rot", "gelb", "grün", "spitz"] },
+  {
+    "name": "Paprika",
+    "synonyms": ["Paprikaschote", "Paprikaschoten"],
+    "icon": "🫑",
+    "varieties": ["rot", "gelb", "grün", "spitz"]
+  },
   { "name": "Zucchini", "icon": "🥒" },
   { "name": "Aubergine", "icon": "🍆" },
   {
@@ -61,7 +66,7 @@
     "sizes": ["500 g", "1 kg"],
     "varieties": ["gelb", "rot", "Gemüsezwiebel"]
   },
-  { "name": "Knoblauch", "icon": "🧄" },
+  { "name": "Knoblauch", "synonyms": ["Knoblauchzehe", "Knoblauchzehen"], "icon": "🧄" },
   { "name": "Lauch", "synonyms": ["Porree"], "icon": "🥬" },
   { "name": "Frühlingszwiebeln", "synonyms": ["Lauchzwiebeln"], "icon": "🧅" },
   {
@@ -93,5 +98,8 @@
   { "name": "Basilikum", "icon": "🌿" },
   { "name": "Schnittlauch", "icon": "🌿" },
   { "name": "Koriander", "icon": "🌿" },
-  { "name": "Dill", "icon": "🌿" }
+  { "name": "Dill", "icon": "🌿" },
+  { "name": "Römersalat", "synonyms": ["Romanasalat", "Römersalatherzen"], "icon": "🥬" },
+  { "name": "Zitronengras", "icon": "🌿" },
+  { "name": "Minze", "synonyms": ["Pfefferminze"], "icon": "🌿" }
 ]

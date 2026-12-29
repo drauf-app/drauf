@@ -93,7 +93,7 @@ describe('catalogue match (category guessing)', () => {
   });
 
   it('matches German compounds by their head noun', () => {
-    expect(index.match('Würzspinat')?.name).toBe('Spinat');
+    expect(index.match('Babyspinat')?.name).toBe('Spinat');
     expect(index.match('Zwiebelsuppe')?.name).toBe('Suppe');
   });
 

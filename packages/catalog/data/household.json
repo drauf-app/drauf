@@ -16,13 +16,13 @@
   { "name": "Weichspüler", "icon": "🧺" },
   {
     "name": "Allzweckreiniger",
-    "synonyms": ["Universalreiniger", "Allesreiniger"],
+    "synonyms": ["Universalreiniger", "Allesreiniger", "Reiniger"],
     "icon": "🧴",
     "sizes": ["1 l"]
   },
   { "name": "Badreiniger", "icon": "🧴" },
   { "name": "Glasreiniger", "icon": "🧴" },
-  { "name": "WC-Reiniger", "synonyms": ["Klo-Reiniger"], "icon": "🚽" },
+  { "name": "WC-Reiniger", "synonyms": ["Klo-Reiniger", "Toilettenreiniger"], "icon": "🚽" },
   { "name": "Schwämme", "synonyms": ["Spülschwämme", "Schwamm"], "icon": "🧽" },
   { "name": "Spültücher", "synonyms": ["Putzlappen", "Mikrofasertücher"], "icon": "🧽" },
   {

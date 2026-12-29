@@ -102,5 +102,7 @@
     "name": "Kokoswasser",
     "icon": "🥥",
     "sizes": ["1 l"]
-  }
+  },
+  { "name": "Wein", "icon": "🍷", "varieties": ["rot", "weiß", "rosé"] },
+  { "name": "Energydrink", "synonyms": ["Energy-Drink"], "icon": "🥤" }
 ]

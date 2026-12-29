@@ -8,7 +8,7 @@
   { "name": "Zucker", "icon": "🍬", "sizes": ["500 g", "1 kg"] },
   { "name": "Brauner Zucker", "synonyms": ["Rohrzucker"], "icon": "🍬", "sizes": ["500 g"] },
   { "name": "Puderzucker", "icon": "🍬", "sizes": ["250 g"] },
-  { "name": "Vanillezucker", "icon": "🍬" },
+  { "name": "Vanillezucker", "synonyms": ["Vanillinzucker"], "icon": "🍬" },
   { "name": "Salz", "synonyms": ["Speisesalz", "Meersalz"], "icon": "🧂", "sizes": ["500 g"] },
   { "name": "Pfeffer", "icon": "🧂", "varieties": ["schwarz", "bunt", "gemahlen", "ganz"] },
   {
@@ -32,8 +32,8 @@
   { "name": "Hefe", "icon": "🧁", "varieties": ["frisch", "trocken"] },
   { "name": "Vanilleextrakt", "synonyms": ["Vanille"], "icon": "🧁" },
   {
-    "name": "Kakao",
-    "synonyms": ["Backkakao", "Kakaopulver"],
+    "name": "Backkakao",
+    "synonyms": ["Kakaopulver"],
     "icon": "🍫",
     "sizes": ["125 g", "250 g"]
   },
@@ -96,11 +96,14 @@
     "sizes": ["500 ml", "750 ml"]
   },
   { "name": "Mayonnaise", "synonyms": ["Mayo"], "icon": "🥪", "sizes": ["250 ml", "500 ml"] },
-  {
-    "name": "Honig",
-    "icon": "🍯",
-    "sizes": ["250 g", "500 g"],
-    "varieties": ["flüssig", "cremig", "Wald", "Blüten"]
-  },
-  { "name": "Ahornsirup", "icon": "🍁", "sizes": ["250 ml"] }
+  { "name": "Ahornsirup", "icon": "🍁", "sizes": ["250 ml"] },
+  { "name": "Mandeln", "icon": "🥜", "sizes": ["200 g"] },
+  { "name": "Walnüsse", "synonyms": ["Walnuss", "Walnusskerne"], "icon": "🥜", "sizes": ["200 g"] },
+  { "name": "Haselnüsse", "synonyms": ["Haselnusskerne"], "icon": "🥜", "sizes": ["200 g"] },
+  { "name": "Kokosraspeln", "synonyms": ["Kokosflocken"], "icon": "🥥", "sizes": ["200 g"] },
+  { "name": "Schokodrops", "synonyms": ["Schokotropfen"], "icon": "🍫" },
+  { "name": "Zuckerstreusel", "synonyms": ["Streusel bunt"], "icon": "🍬" },
+  { "name": "Vanilleschote", "synonyms": ["Vanilleschoten"], "icon": "🌿" },
+  { "name": "Kümmel", "icon": "🧂" },
+  { "name": "Dattelsirup", "icon": "🍯" }
 ]

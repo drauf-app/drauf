@@ -147,12 +147,6 @@
     "icon": "🥣"
   },
   {
-    "name": "Haferflocken",
-    "icon": "🥣",
-    "sizes": ["500 g"],
-    "varieties": ["zart", "kernig"]
-  },
-  {
     "name": "Erdnussbutter",
     "synonyms": ["Erdnussmus"],
     "icon": "🥜",
@@ -163,5 +157,8 @@
     "synonyms": ["Tütensuppe", "Dosensuppe"],
     "icon": "🍲",
     "varieties": ["Tüte", "Dose", "Glas"]
-  }
+  },
+  { "name": "Currypaste", "icon": "🌶️", "varieties": ["rot", "grün", "gelb"] },
+  { "name": "Bambussprossen", "icon": "🥫" },
+  { "name": "Mixed Pickles", "icon": "🥒" }
 ]
