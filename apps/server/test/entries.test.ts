@@ -94,6 +94,32 @@ describe('list entry routes', () => {
     ]);
   });
 
+  it('sums spellings of the same unit ("stueck" from the iOS app, "Stück")', async () => {
+    await addItem({ name: 'Eier', quantity: 6, unit: 'stueck' });
+    await addItem({ name: 'Eier', quantity: 4, unit: 'Stück' });
+    await addItem({ name: 'Eier', quantity: 1, unit: 'dose' });
+    await addItem({ name: 'Eier', quantity: 1, unit: 'Dose' });
+
+    const [entry] = await getEntries();
+    expect(entry?.quantities).toEqual([
+      { unit: 'Stück', quantity: 10 },
+      { unit: 'dose', quantity: 2 },
+    ]);
+    // The portions keep what each client sent.
+    expect(entry?.portions.map((p) => p.unit)).toEqual(['stueck', 'Stück', 'dose', 'Dose']);
+  });
+
+  it('merges variants with the same modifiers in another order or case', async () => {
+    await addItem({ name: 'Pizza', variant: 'Salami, Airfryer' });
+    await addItem({ name: 'Pizza', variant: 'airfryer,  Salami' });
+    await addItem({ name: 'Pizza', variant: 'Salami' });
+
+    const entries = await getEntries();
+    expect(entries).toHaveLength(2);
+    // The first spelling stays.
+    expect(entries.map((e) => e.variant).sort()).toEqual(['Salami', 'Salami, Airfryer']);
+  });
+
   it('merges case- and whitespace-insensitively, keeping the first spelling', async () => {
     await addItem({ name: 'Zwiebeln' });
     await addItem({ name: '  zwiebeln ' });

@@ -18,6 +18,7 @@ export {
   parseIconId,
 } from './icons.js';
 export {
+  canonicalUnit,
   ENTRY_FLAGS,
   joinVariants,
   normalizeItemName,
@@ -25,5 +26,6 @@ export {
   type ParsedSize,
   parseItemLine,
   parseSize,
+  sameVariant,
   splitVariants,
 } from './items.js';

@@ -1,4 +1,4 @@
-import { splitVariants } from '@drauf/shared';
+import { sameVariant, splitVariants } from '@drauf/shared';
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { newId } from './ids.js';
@@ -600,11 +600,11 @@ export async function findMergeableEntry(
       and(
         eq(t.listEntries.listId, listId),
         eq(t.listEntries.nameNormalized, nameNormalized),
-        variant === null ? isNull(t.listEntries.variant) : eq(t.listEntries.variant, variant),
         isNull(t.listEntries.checkedAt),
       ),
     );
-  return rows[0];
+  // Same modifiers in any order or case are the same variant.
+  return rows.find((row) => sameVariant(row.variant, variant));
 }
 
 export async function listEntriesForList(database: Database, listId: string): Promise<ListEntry[]> {

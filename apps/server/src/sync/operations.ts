@@ -17,6 +17,7 @@ import {
   recordCatalogVariant,
   recordPurchaseEvent,
   removePurchaseEventForEntry,
+  setCatalogUsageCategory,
   setCatalogUsageIcon,
   setCatalogUsageStore,
   setEntryChecked,
@@ -327,15 +328,25 @@ async function applySetFields(ctx: Context, data: Record<string, unknown>): Prom
       );
     }
   }
-  if (typeof patch.variant === 'string' || typeof patch.note === 'string') {
-    // Applied variants and notes feed the suggestions, also on offline replay.
+  if (
+    patch.categoryId !== undefined ||
+    typeof patch.variant === 'string' ||
+    typeof patch.note === 'string'
+  ) {
+    // Applied categories, variants and notes feed the household's memory,
+    // also on offline replay — like the online edit does.
     const householdId = await getListHouseholdId(ctx.database, entry.listId);
     if (householdId !== undefined) {
+      const nameNormalized = patch.nameNormalized ?? entry.nameNormalized;
+      if (patch.categoryId !== undefined) {
+        // "Kategorie erfragt": remember the chosen category for next time (K3).
+        await setCatalogUsageCategory(ctx.database, householdId, nameNormalized, patch.categoryId);
+      }
       if (typeof patch.variant === 'string') {
-        await recordCatalogVariant(ctx.database, householdId, entry.nameNormalized, patch.variant);
+        await recordCatalogVariant(ctx.database, householdId, nameNormalized, patch.variant);
       }
       if (typeof patch.note === 'string') {
-        await recordCatalogNote(ctx.database, householdId, entry.nameNormalized, patch.note);
+        await recordCatalogNote(ctx.database, householdId, nameNormalized, patch.note);
       }
     }
   }
