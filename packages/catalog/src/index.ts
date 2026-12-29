@@ -29,6 +29,17 @@ function dataDir(): string {
   return fileURLToPath(new URL('../data', import.meta.url));
 }
 
+/**
+ * Directory of the catalogue's own icon pack (`drauf:<key>` → icons/<key>.svg):
+ * mono line-art SVGs drawn for items no emoji fits, licensed like the data.
+ */
+export function catalogIconsDir(): string {
+  return fileURLToPath(new URL('../icons', import.meta.url));
+}
+
+/** Pack id of the catalogue's own icons. */
+export const CATALOG_ICON_PACK = 'drauf';
+
 function readStrings(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((entry): entry is string => typeof entry === 'string')

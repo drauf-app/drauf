@@ -20,17 +20,17 @@
   {
     "name": "Bratwurst",
     "synonyms": ["Bratwürste"],
-    "icon": "🌭",
+    "icon": "drauf:bratwurst",
     "varieties": ["grob", "fein", "Rostbratwurst"]
   },
   {
     "name": "Wiener Würstchen",
     "synonyms": ["Wiener", "Frankfurter", "Würstchen", "Brühwürstchen"],
-    "icon": "🌭"
+    "icon": "drauf:bratwurst"
   },
   { "name": "Aufschnitt", "synonyms": ["Wurstaufschnitt"], "icon": "🥓" },
   { "name": "Schinken", "icon": "🥓", "varieties": ["gekocht", "roh", "Serrano"] },
-  { "name": "Salami", "icon": "🥓" },
+  { "name": "Salami", "icon": "drauf:salami" },
   { "name": "Speck", "synonyms": ["Bacon"], "icon": "🥓", "sizes": ["125 g", "250 g"] },
   { "name": "Leberwurst", "icon": "🥓" },
   { "name": "Lachs", "synonyms": ["Lachsfilet"], "icon": "🐟", "sizes": ["250 g", "500 g"] },

@@ -1,0 +1,13 @@
+<svg id="emoji" viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
+  <g id="line">
+    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M36 30c9.5 0 17 6.4 17 15C53 54 45.5 60 36 60s-17-6-17-15c0-8.6 7.5-15 17-15z"/>
+    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" d="M36 30V15"/>
+    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M36 15c-6-1.8-9-6.5-7.8-12.5 6.6 0 10.2 4.8 7.8 12.5z"/>
+    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" d="M26.5 32.5L21 21"/>
+    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M21 21c-6 .6-10.2-2.4-11.4-8.4 6-1.8 10.6 1.2 11.4 8.4z"/>
+    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" d="M45.5 32.5L51 21"/>
+    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="2" d="M51 21c6 .6 10.2-2.4 11.4-8.4-6-1.8-10.6 1.2-11.4 8.4z"/>
+    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" d="M24.5 36.5c-2.6-.8-3.8-2.8-3.4-5.6"/>
+    <path fill="none" stroke="#000000" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" d="M47.5 36.5c2.6-.8 3.8-2.8 3.4-5.6"/>
+  </g>
+</svg>

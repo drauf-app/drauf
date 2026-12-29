@@ -5,7 +5,10 @@ import { isValidIconId } from '@drauf/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import { checkPng, checkSvg, checkWebp, type IconKind, MAX_ICON_BYTES } from './sanitize.js';
 
-/** One instance icon from the data volume, e.g. icons/tomato.svg → custom:tomato. */
+/**
+ * One scanned icon file, e.g. DATA_DIR/icons/tomato.svg → custom:tomato, or
+ * the catalogue's bundled packages/catalog/icons/becher.svg → drauf:becher.
+ */
 export interface InstanceIcon {
   id: string;
   file: string;
@@ -24,6 +27,8 @@ export interface IconsService {
   /** Drops the scan cache, e.g. right after an admin upload (#84). */
   invalidate(): void;
   readonly dir: string;
+  /** Pack id of the scanned icons: 'custom' for the data volume, 'drauf' for the bundled pack. */
+  readonly pack: string;
 }
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -44,6 +49,7 @@ export function createIconsService(
   dir: string,
   log: FastifyBaseLogger,
   ttlMs = 10_000,
+  pack = 'custom',
 ): IconsService {
   let cached: IconRegistry = EMPTY;
   let cachedAt = 0;
@@ -68,7 +74,7 @@ export function createIconsService(
         continue; // Not an icon file (e.g. a README); silently ignored.
       }
       const [, key, ext] = match as unknown as [string, string, string];
-      const id = `custom:${key}`;
+      const id = `${pack}:${key}`;
       if (!isValidIconId(id) || key.includes('..')) {
         skipped.push(`${file}: file name is not a valid icon key`);
         continue;
@@ -123,6 +129,7 @@ export function createIconsService(
 
   return {
     dir,
+    pack,
     invalidate() {
       cachedAt = 0;
     },

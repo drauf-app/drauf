@@ -1,14 +1,19 @@
 [
   {
     "name": "Mehl",
-    "icon": "🌾",
+    "icon": "drauf:mehl",
     "sizes": ["1 kg"],
     "varieties": ["Weizen 405", "Weizen 550", "Dinkel 630", "Vollkorn"]
   },
-  { "name": "Zucker", "icon": "🍬", "sizes": ["500 g", "1 kg"] },
-  { "name": "Brauner Zucker", "synonyms": ["Rohrzucker"], "icon": "🍬", "sizes": ["500 g"] },
-  { "name": "Puderzucker", "icon": "🍬", "sizes": ["250 g"] },
-  { "name": "Vanillezucker", "synonyms": ["Vanillinzucker"], "icon": "🍬" },
+  { "name": "Zucker", "icon": "drauf:zucker", "sizes": ["500 g", "1 kg"] },
+  {
+    "name": "Brauner Zucker",
+    "synonyms": ["Rohrzucker"],
+    "icon": "drauf:zucker",
+    "sizes": ["500 g"]
+  },
+  { "name": "Puderzucker", "icon": "drauf:zucker", "sizes": ["250 g"] },
+  { "name": "Vanillezucker", "synonyms": ["Vanillinzucker"], "icon": "drauf:zucker" },
   { "name": "Salz", "synonyms": ["Speisesalz", "Meersalz"], "icon": "🧂", "sizes": ["500 g"] },
   { "name": "Pfeffer", "icon": "🧂", "varieties": ["schwarz", "bunt", "gemahlen", "ganz"] },
   {
@@ -27,10 +32,10 @@
   { "name": "Rosmarin", "icon": "🌿" },
   { "name": "Lorbeerblätter", "icon": "🌿" },
   { "name": "Chiliflocken", "synonyms": ["Chili"], "icon": "🌶️" },
-  { "name": "Backpulver", "icon": "🧁" },
-  { "name": "Natron", "icon": "🧁" },
-  { "name": "Hefe", "icon": "🧁", "varieties": ["frisch", "trocken"] },
-  { "name": "Vanilleextrakt", "synonyms": ["Vanille"], "icon": "🧁" },
+  { "name": "Backpulver", "icon": "drauf:backpulver" },
+  { "name": "Natron", "icon": "drauf:backpulver" },
+  { "name": "Hefe", "icon": "drauf:hefe", "varieties": ["frisch", "trocken"] },
+  { "name": "Vanilleextrakt", "synonyms": ["Vanille"], "icon": "drauf:vanille" },
   {
     "name": "Backkakao",
     "synonyms": ["Kakaopulver"],
@@ -85,7 +90,7 @@
   { "name": "Sojasauce", "icon": "🍶", "sizes": ["150 ml", "250 ml"] },
   {
     "name": "Senf",
-    "icon": "🌭",
+    "icon": "drauf:senf",
     "sizes": ["200 ml"],
     "varieties": ["mittelscharf", "scharf", "süß", "Dijon"]
   },
@@ -95,7 +100,12 @@
     "icon": "🍅",
     "sizes": ["500 ml", "750 ml"]
   },
-  { "name": "Mayonnaise", "synonyms": ["Mayo"], "icon": "🥪", "sizes": ["250 ml", "500 ml"] },
+  {
+    "name": "Mayonnaise",
+    "synonyms": ["Mayo"],
+    "icon": "drauf:vorratsglas",
+    "sizes": ["250 ml", "500 ml"]
+  },
   { "name": "Ahornsirup", "icon": "🍁", "sizes": ["250 ml"] },
   { "name": "Mandeln", "icon": "🥜", "sizes": ["200 g"] },
   {

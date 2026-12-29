@@ -51,7 +51,10 @@ describe('admin icon upload (#84)', () => {
       url: '/api/icons',
       headers: as(admin),
     });
-    return (response.json() as { icons: Array<{ id: string }> }).icons.map((icon) => icon.id);
+    // Instance icons only; the bundled `drauf` pack is always listed too.
+    return (response.json() as { icons: Array<{ id: string }> }).icons
+      .map((icon) => icon.id)
+      .filter((id) => id.startsWith('custom:'));
   }
 
   beforeEach(async () => {

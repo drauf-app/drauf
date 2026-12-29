@@ -9,14 +9,14 @@
   {
     "name": "Marmelade",
     "synonyms": ["Konfitüre", "Fruchtaufstrich"],
-    "icon": "🍓",
+    "icon": "drauf:marmelade",
     "sizes": ["250 g", "450 g"],
     "varieties": ["Erdbeere", "Himbeere", "Aprikose", "Kirsche"]
   },
   {
     "name": "Nussnugatcreme",
     "synonyms": ["Schokocreme", "Nuss-Nougat-Creme"],
-    "icon": "🍫",
+    "icon": "drauf:nussnugatcreme",
     "sizes": ["400 g", "750 g"]
   },
   {

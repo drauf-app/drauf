@@ -113,7 +113,11 @@ refreshes the assets when catalogue icons change. A second bundled pack,
 [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT) in color,
 can be chosen as the default style in the admin settings
 (`fetch-fluent.mjs` maintains those assets). Categories carry default
-icons too, overridable per household. Instances can add their own icons
+icons too, overridable per household. For items no emoji fits (quark,
+flour, oat drink …) the catalogue ships its own small pack of mono line-art
+icons in `packages/catalog/icons` (CC BY-SA 4.0, ids like `drauf:mehl`),
+served by the server so the web app and the iOS app render them without a
+client update. Instances can add their own icons
 without a rebuild: files dropped into `DATA_DIR/icons/` (`tomato.svg` →
 usable as `custom:tomato`, also `.png`/`.webp`, SVGs are sanitized) appear
 in the icon picker within seconds; single-colour SVGs follow the text colour

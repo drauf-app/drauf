@@ -79,7 +79,7 @@
   {
     "name": "Hafermilch-Barista",
     "synonyms": ["Barista-Haferdrink"],
-    "icon": "🥛",
+    "icon": "drauf:pflanzendrink",
     "sizes": ["1 l"]
   },
   {

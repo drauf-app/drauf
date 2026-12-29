@@ -37,15 +37,18 @@ export interface Rasterizer {
 /**
  * Rasterizes instance SVG icons for native clients (#103). Only files that
  * already passed the icon scan are ever rendered, and only at whitelisted
- * sizes. Results are cached in DATA_DIR/icons/.cache keyed by
+ * sizes. Results are cached in DATA_DIR/icons/.cache (or the given cache
+ * dir, for the read-only bundled pack) keyed by
  * file + mtime + size; stale rasters of the same source are deleted when a
  * new one is written. currentColor resolves to opaque black so mono icons
  * tint via the alpha channel (iOS template images), mirroring the web's
  * CSS-mask rendering.
  */
-export function createRasterizer(dir: string, log: FastifyBaseLogger): Rasterizer {
-  const cacheDir = join(dir, CACHE_DIR);
-
+export function createRasterizer(
+  dir: string,
+  log: FastifyBaseLogger,
+  cacheDir = join(dir, CACHE_DIR),
+): Rasterizer {
   return {
     async render(file, size) {
       let mtimeMs: number;

@@ -1,4 +1,11 @@
-import { buildCatalogIndex, type CatalogItem, loadCatalog } from '@drauf/catalog';
+import { join } from 'node:path';
+import {
+  buildCatalogIndex,
+  CATALOG_ICON_PACK,
+  type CatalogItem,
+  catalogIconsDir,
+  loadCatalog,
+} from '@drauf/catalog';
 import { allProviders, type ProviderContext, type RecipeProvider } from '@drauf/providers';
 import type { HealthResponse } from '@drauf/shared';
 import rateLimit from '@fastify/rate-limit';
@@ -183,10 +190,18 @@ export async function buildApp(
   await app.register(catalogItemRoutes(database, guards, catalogIndex), {
     prefix: '/api/catalog/items',
   });
-  // Absolute paths (/api/icons + /icons/custom/*): the files must live
-  // outside /api/ so the service worker caches them for offline (#71).
+  // Absolute paths (/api/icons + /icons/custom/* + /icons/drauf/*): the files
+  // must live outside /api/ so the service worker caches them for offline (#71).
   const iconsService = createIconsService(config.iconsDir, app.log);
-  await app.register(iconRoutes(iconsService, guards, settings));
+  // The catalogue's own pack (#113) ships read-only in the image; rescanning
+  // hourly is plenty, and its PNG rasters are cached on the data volume.
+  const catalogIcons = createIconsService(catalogIconsDir(), app.log, 3_600_000, CATALOG_ICON_PACK);
+  await app.register(
+    iconRoutes(iconsService, guards, settings, {
+      icons: catalogIcons,
+      rasterCacheDir: join(config.iconsDir, '.cache', CATALOG_ICON_PACK),
+    }),
+  );
   // Admin icon upload/delete (#84) — session-only, same pipeline and dir.
   await app.register(adminIconRoutes(iconsService, guards), { prefix: '/api/admin/icons' });
   // Remote access for the iOS app (#142) — dormant unless REMOTE_ENABLED.

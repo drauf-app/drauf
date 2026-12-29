@@ -72,6 +72,7 @@ export const FLUENT_HEXES: ReadonlySet<string> = new Set([
   '1F56F',
   '1F5D1',
   '1F6BD',
+  '1F6E2',
   '1F927',
   '1F950',
   '1F951',

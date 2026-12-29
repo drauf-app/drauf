@@ -7,6 +7,7 @@ export const de = {
     cancel: 'Abbrechen',
     save: 'Speichern',
     error: 'Das hat nicht geklappt. Bitte erneut versuchen.',
+    draufIcons: 'Drauf-Icons',
     customIcons: 'Eigene Icons',
     searchIcons: 'Icon suchen …',
     noIconsFound: 'Nichts gefunden.',

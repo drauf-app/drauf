@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useT } from '../i18n';
@@ -23,8 +23,8 @@ const OPTION =
 
 /**
  * A toggle showing the current choice that opens a scrollable grid of the
- * bundled OpenMoji set plus the instance's own icons (#71); one tap picks and
- * closes. The grid takes the last full row of its flex-wrap parent. Used for
+ * bundled OpenMoji set, the catalogue's own `drauf:` icons (#113) and the
+ * instance's own icons (#71); one tap picks and closes. The grid takes the last full row of its flex-wrap parent. Used for
  * item, list and category icons.
  */
 export function IconPicker({ value, clearLabel, pickLabel, onChange }: IconPickerProps) {
@@ -38,8 +38,8 @@ export function IconPicker({ value, clearLabel, pickLabel, onChange }: IconPicke
     setOpen(false);
   }
 
-  // Bundled icons match their German catalogue keywords (#85); instance
-  // icons match on their id/key.
+  // Bundled emoji and the catalogue pack match their German catalogue
+  // keywords (#85); every server-listed icon also matches on its id/key.
   const needle = query.trim().toLowerCase();
   const bundled =
     needle === ''
@@ -47,10 +47,21 @@ export function IconPicker({ value, clearLabel, pickLabel, onChange }: IconPicke
       : BUNDLED_EMOJIS.filter((emoji) =>
           (ICON_KEYWORDS.get(emojiToHex(emoji)) ?? '').includes(needle),
         );
-  const custom =
+  const listed =
     needle === ''
       ? registry.icons
-      : registry.icons.filter((entry) => entry.id.toLowerCase().includes(needle));
+      : registry.icons.filter(
+          (entry) =>
+            entry.id.toLowerCase().includes(needle) ||
+            (ICON_KEYWORDS.get(entry.id) ?? '').includes(needle),
+        );
+  const sections = [
+    { label: t.common.draufIcons, icons: listed.filter((entry) => entry.id.startsWith('drauf:')) },
+    {
+      label: t.common.customIcons,
+      icons: listed.filter((entry) => !entry.id.startsWith('drauf:')),
+    },
+  ].filter((section) => section.icons.length > 0);
 
   return (
     <>
@@ -104,17 +115,15 @@ export function IconPicker({ value, clearLabel, pickLabel, onChange }: IconPicke
               <ItemIcon icon={emoji} />
             </button>
           ))}
-          {bundled.length === 0 && custom.length === 0 && (
+          {bundled.length === 0 && sections.length === 0 && (
             <span className="px-0.5 py-1 text-sm text-muted-foreground">
               {t.common.noIconsFound}
             </span>
           )}
-          {custom.length > 0 && (
-            <>
-              <span className="basis-full pt-1 text-xs text-muted-foreground">
-                {t.common.customIcons}
-              </span>
-              {custom.map((entry) => (
+          {sections.map((section) => (
+            <Fragment key={section.label}>
+              <span className="basis-full pt-1 text-xs text-muted-foreground">{section.label}</span>
+              {section.icons.map((entry) => (
                 <button
                   key={entry.id}
                   type="button"
@@ -127,8 +136,8 @@ export function IconPicker({ value, clearLabel, pickLabel, onChange }: IconPicke
                   <ItemIcon icon={entry.id} />
                 </button>
               ))}
-            </>
-          )}
+            </Fragment>
+          ))}
         </div>
       )}
     </>

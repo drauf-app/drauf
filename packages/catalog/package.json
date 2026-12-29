@@ -12,7 +12,8 @@
   },
   "files": [
     "dist",
-    "data"
+    "data",
+    "icons"
   ],
   "scripts": {
     "test": "vitest run"
