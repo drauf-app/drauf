@@ -6,6 +6,10 @@ export const ICON_KEYWORDS: ReadonlyMap<string, string> = new Map([
     'bratwurst bratwürste brühwürstchen frankfurter senf wiener wiener würstchen würstchen',
   ],
   ['1F32E', 'nachos tortilla-chips'],
+  [
+    '1F330',
+    'gemahlene haselnüsse haselnusskerne haselnüsse haselnüsse gemahlen wallnuss wallnüsse walnuss walnusskerne walnüsse',
+  ],
   ['1F336', 'chili chiliflocken currypaste radieschen'],
   ['1F33D', 'mais maiskörner zuckermais'],
   [
@@ -38,6 +42,7 @@ export const ICON_KEYWORDS: ReadonlyMap<string, string> = new Map([
   ],
   ['1F358', 'cracker reiswaffeln'],
   ['1F35A', 'bulgur couscous quinoa reis'],
+  ['1F35C', 'instant nudeln instant-nudeln instantnudeln ramen'],
   ['1F35D', 'gnocchi lasagne lasagneplatten nudeln pasta spätzle tortellini'],
   ['1F35E', 'brot hefezopf knäckebrot pumpernickel toast toastbrot zwieback'],
   ['1F35F', 'pommes pommes frites'],
@@ -55,7 +60,7 @@ export const ICON_KEYWORDS: ReadonlyMap<string, string> = new Map([
   ['1F36E', 'pudding'],
   ['1F36F', 'dattelsirup honig pflaumenmus zwetschgenmus'],
   ['1F370', 'kuchen'],
-  ['1F372', 'dosensuppe fleischbällchen hackbällchen köttbullar suppe tütensuppe'],
+  ['1F372', 'dosensuppe suppe tütensuppe'],
   ['1F375', 'kinderpunsch punsch tee'],
   ['1F376', 'balsamico essig sojasauce weißweinessig'],
   ['1F377', 'rotwein wein weißwein'],
@@ -87,7 +92,6 @@ export const ICON_KEYWORDS: ReadonlyMap<string, string> = new Map([
   ['1F56F', 'kerzen teelichter'],
   ['1F5D1', 'müllbeutel müllsäcke mülltüten'],
   ['1F6BD', 'klo-reiniger toilettenreiniger wc-reiniger'],
-  ['1F6E2', 'pflanzenöl rapsöl sonnenblumenöl öl'],
   ['1F927', 'taschentücher'],
   [
     '1F950',
@@ -108,7 +112,7 @@ export const ICON_KEYWORDS: ReadonlyMap<string, string> = new Map([
   ],
   [
     '1F95C',
-    'cashewkerne cashews erdnussbutter erdnussmus erdnüsse gemahlene haselnüsse gemahlene mandeln haselnusskerne haselnüsse haselnüsse gemahlen mandeln mandeln gemahlen nussmischung pistazien studentenfutter walnuss walnusskerne walnüsse',
+    'cashewkerne cashews erdnussbutter erdnussmus erdnüsse gemahlene mandeln mandeln mandeln gemahlen nussmischung pistazien studentenfutter',
   ],
   ['1F95D', 'kiwi'],
   ['1F961', 'tofu'],
@@ -124,7 +128,7 @@ export const ICON_KEYWORDS: ReadonlyMap<string, string> = new Map([
   ['1F96A', 'mayo mayonnaise'],
   [
     '1F96B',
-    'apfelrotkohl bambussprossen dosentomaten gehackte tomaten passata passierte tomaten pastasauce pesto rotkohl im glas sauerkraut tomaten in stücken tomatenmark tomatenpassata tomatensauce',
+    'apfelrotkohl bambussprossen dosentomaten gehackte tomaten passata passierte tomaten pastasauce rotkohl im glas sauerkraut tomaten in stücken tomatenmark tomatenpassata tomatensauce',
   ],
   [
     '1F96C',
@@ -145,6 +149,7 @@ export const ICON_KEYWORDS: ReadonlyMap<string, string> = new Map([
   ['1F9C3', 'apfelsaft apfelschorle multivitaminsaft o-saft orangensaft smoothie'],
   ['1F9C4', 'knoblauch knoblauchzehe knoblauchzehen'],
   ['1F9C5', 'frühlingszwiebeln lauchzwiebeln zwiebel zwiebeln'],
+  ['1F9C6', 'fleischbällchen hackbällchen köttbullar'],
   ['1F9C7', 'honigwaffeln stroopwafels waffeln'],
   ['1F9C8', 'butter margarine'],
   ['1F9CA', 'gefrierbeutel'],
@@ -170,7 +175,9 @@ export const ICON_KEYWORDS: ReadonlyMap<string, string> = new Map([
   ['1FAD1', 'paprika paprikaschote paprikaschoten'],
   ['1FAD2', 'oliven olivenöl'],
   ['1FAD3', 'fladenbrot tortilla-wraps tortillas wraps'],
+  ['1FAD7', 'pflanzenöl rapsöl sonnenblumenöl öl'],
   ['1FAD8', 'kichererbsen kidneybohnen linsen rote bohnen weiße bohnen'],
+  ['1FAD9', 'pesto'],
   ['1FADA', 'ingwer'],
   ['1FADB', 'erbsen tk-erbsen'],
   ['2615', 'espresso espressobohnen kaffee'],

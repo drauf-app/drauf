@@ -106,6 +106,21 @@ describe('catalogue match (category guessing)', () => {
     expect(index.match('Bio-Olivenöl')?.name).toBe('Olivenöl');
   });
 
+  it('ignores qualifiers in brackets, after a comma and flour types', () => {
+    expect(index.match('Pizza (TK)')?.name).toBe('Pizza');
+    expect(index.match('Ingwer, frisch')?.name).toBe('Ingwer');
+    expect(index.match('Knoblauchzehe (optional)')?.name).toBe('Knoblauch');
+    expect(index.match('Butter (vegane Alternative: Margarine)')?.name).toBe('Butter');
+    expect(index.match('Dinkelmehl Type 630')?.name).toBe('Mehl');
+    expect(index.match('(optional)')).toBeUndefined();
+    expect(index.match(', frisch')).toBeUndefined();
+  });
+
+  it('matches common misspellings and instant noodles', () => {
+    expect(index.match('Wallnuss')?.name).toBe('Walnüsse');
+    expect(index.match('Instant Nudeln')?.name).toBe('Instantnudeln');
+  });
+
   it('refuses short risky suffixes and unknown names', () => {
     // Suffixes shorter than four characters never match ("...tee" vs "Tee").
     expect(index.match('Karamelltee')).toBeUndefined();

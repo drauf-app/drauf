@@ -38,5 +38,5 @@
   { "name": "Gemüsepfanne", "synonyms": ["TK-Pfannengemüse"], "icon": "🥘", "sizes": ["750 g"] },
   { "name": "Fischstäbchen", "icon": "🐟", "sizes": ["15 Stück"] },
   { "name": "Gemüsestäbchen", "icon": "🥕" },
-  { "name": "Fleischbällchen", "synonyms": ["Köttbullar", "Hackbällchen"], "icon": "🍲" }
+  { "name": "Fleischbällchen", "synonyms": ["Köttbullar", "Hackbällchen"], "icon": "🧆" }
 ]
