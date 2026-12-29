@@ -226,6 +226,50 @@ describe('sync', () => {
       expect(entry).toMatchObject({ note: 'Vollkorn', variant: 'Sauerteig' });
     });
 
+    it('remembers a category changed offline for the next add (K3)', async () => {
+      const categories = (
+        await ctx.app.inject({ method: 'GET', url: '/api/categories', headers: as(christian) })
+      ).json() as Array<{ id: string; key: string | null }>;
+      const other = categories.find((category) => category.key === 'other')?.id;
+      const produce = categories.find((category) => category.key === 'fruit-vegetables')?.id;
+      // Filed under "Sonstiges" on add, corrected in the shop, then bought.
+      const [added] = await runOps([
+        {
+          id: randomUUID(),
+          type: 'entry.add',
+          time: new Date().toISOString(),
+          data: { listId, name: 'Kohlrabi', categoryId: other },
+        },
+      ]);
+      const entryId = added?.entryId as string;
+      const [corrected] = await runOps([
+        {
+          id: randomUUID(),
+          type: 'entry.setFields',
+          time: new Date().toISOString(),
+          data: { listId, entryId, fields: { categoryId: produce } },
+        },
+        {
+          id: randomUUID(),
+          type: 'entry.check',
+          time: new Date().toISOString(),
+          data: { listId, entryId },
+        },
+      ]);
+      expect(corrected).toMatchObject({ status: 'applied' });
+
+      const [again] = await runOps([
+        {
+          id: randomUUID(),
+          type: 'entry.add',
+          time: new Date().toISOString(),
+          data: { listId, name: 'Kohlrabi' },
+        },
+      ]);
+      const entry = (await getEntries()).find((e) => e.id === again?.entryId);
+      expect(entry?.categoryId).toBe(produce);
+    });
+
     it('applies namespaced icon ids and rejects malformed ones (#71)', async () => {
       const [added] = await runOps([
         {

@@ -65,6 +65,43 @@ const UNITS = new Set([
   'knollen',
 ]);
 
+/**
+ * Spellings clients send for the same unit, mapped to how it is shown. The
+ * iOS app stores ASCII tokens ("stueck", "packung"), the web app and recipe
+ * imports send "Stück"; without this they never sum up (L4).
+ */
+const UNIT_SPELLINGS: Record<string, string> = {
+  g: 'g',
+  gr: 'g',
+  gramm: 'g',
+  kg: 'kg',
+  kilo: 'kg',
+  kilogramm: 'kg',
+  ml: 'ml',
+  l: 'l',
+  liter: 'l',
+  stück: 'Stück',
+  stueck: 'Stück',
+  stk: 'Stück',
+  'stk.': 'Stück',
+  st: 'Stück',
+  'st.': 'Stück',
+  packung: 'Packung',
+  pck: 'Packung',
+  'pck.': 'Packung',
+  pkg: 'Packung',
+  el: 'EL',
+  esslöffel: 'EL',
+  tl: 'TL',
+  teelöffel: 'TL',
+};
+
+/** Display spelling of a unit; units without a known spelling come back trimmed. */
+export function canonicalUnit(unit: string): string {
+  const trimmed = unit.trim();
+  return UNIT_SPELLINGS[trimmed.toLowerCase()] ?? trimmed;
+}
+
 function parseQuantityToken(token: string): number | null {
   const fraction = FRACTIONS[token];
   if (fraction !== undefined) {
@@ -168,4 +205,14 @@ export function splitVariants(variant: string | null | undefined): string[] {
 /** Joins modifiers back into the canonical comma-separated variant string. */
 export function joinVariants(variants: string[]): string {
   return variants.join(', ');
+}
+
+/**
+ * Whether two variants hold the same modifiers: order, case and spacing
+ * don't matter ("Salami, Airfryer" is "airfryer,salami"), so they merge (L4).
+ */
+export function sameVariant(a: string | null | undefined, b: string | null | undefined): boolean {
+  const key = (variant: string | null | undefined) =>
+    [...new Set(splitVariants(variant).map((modifier) => modifier.toLowerCase()))].sort().join(',');
+  return key(a) === key(b);
 }

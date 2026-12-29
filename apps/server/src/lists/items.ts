@@ -1,5 +1,5 @@
 import type { CatalogIndex } from '@drauf/catalog';
-import { normalizeItemName } from '@drauf/shared';
+import { canonicalUnit, normalizeItemName } from '@drauf/shared';
 import type { Database } from '../db/index.js';
 import {
   createEntryPortion,
@@ -60,7 +60,11 @@ export function buildEntryView(
     if (effective === null) {
       continue;
     }
-    const key = portion.quantity === null ? null : portion.unit;
+    // Spellings of one unit ("stueck", "Stück", "dose", "Dose") share a group.
+    const key =
+      portion.quantity === null || portion.unit === null
+        ? null
+        : canonicalUnit(portion.unit).toLowerCase();
     const group = groups.get(key) ?? { sum: 0, portions: [] };
     group.sum += effective;
     group.portions.push(portion);
@@ -69,7 +73,9 @@ export function buildEntryView(
   // No unit conversion in v1: each distinct unit is its own group. A group
   // made of one counted portion keeps both numbers visible (2 × 500 g);
   // merged groups sum count × quantity as before.
-  const quantities: QuantityGroup[] = [...groups.entries()].map(([unit, group]) => {
+  const quantities: QuantityGroup[] = [...groups.entries()].map(([key, group]) => {
+    const first = group.portions[0]?.unit ?? null;
+    const unit = key === null || first === null ? null : canonicalUnit(first);
     const only = group.portions.length === 1 ? group.portions[0] : undefined;
     if (only !== undefined && only.quantity !== null && only.count !== null && only.count > 1) {
       return { unit, quantity: only.quantity, count: only.count };
