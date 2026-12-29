@@ -7,6 +7,11 @@
     "varieties": ["Spaghetti", "Fusilli", "Penne", "Farfalle", "Rigatoni"]
   },
   {
+    "name": "Instantnudeln",
+    "synonyms": ["Instant-Nudeln", "Instant Nudeln", "Ramen"],
+    "icon": "🍜"
+  },
+  {
     "name": "Spätzle",
     "icon": "🍝",
     "sizes": ["500 g"]
@@ -131,7 +136,7 @@
   },
   {
     "name": "Pesto",
-    "icon": "🥫",
+    "icon": "🫙",
     "sizes": ["190 g"],
     "varieties": ["Genovese", "Rosso"]
   },

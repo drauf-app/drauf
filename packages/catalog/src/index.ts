@@ -70,13 +70,29 @@ export interface CatalogIndex {
   /**
    * Exact or compound match for category guessing: German compounds put the
    * head noun last ("Zwiebelsuppe" is a Suppe), so the longest catalogue name
-   * that the input's last word ends with decides.
+   * that the input's last word ends with decides. Qualifiers such as
+   * ", frisch" or "(TK)" are ignored.
    */
   match(name: string): CatalogItem | undefined;
 }
 
 /** Shortest alias that may match as a proper compound suffix ("öl" is too risky). */
 const MIN_SUFFIX_LENGTH = 4;
+
+/**
+ * Strips qualifiers that recipes and people append to an item name, so
+ * "Ingwer, frisch", "Pizza (TK)" and "Dinkelmehl Type 630" still find their
+ * item: bracketed parts, everything after the first comma, a trailing flour
+ * type. Only used for matching; the entry keeps the name as typed.
+ */
+function stripQualifiers(normalized: string): string {
+  return normalized
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/,.*$/, '')
+    .replace(/\s+type\s+\d+$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 /** Plural-tolerant key variants: "zwiebeln" also matches the singular word. */
 function keyVariants(key: string): string[] {
@@ -117,7 +133,15 @@ export function buildCatalogIndex(items: CatalogItem[]): CatalogIndex {
       if (exact !== undefined) {
         return exact;
       }
-      const lastWord = normalized.split(' ').at(-1) ?? '';
+      const core = stripQualifiers(normalized);
+      if (core === '') {
+        return undefined;
+      }
+      const coreExact = byName.get(core);
+      if (coreExact !== undefined) {
+        return coreExact;
+      }
+      const lastWord = core.split(' ').at(-1) ?? '';
       for (const [key, item] of suffixCandidates) {
         if (key === lastWord) {
           return item; // "TK Spinat", or a singular of a plural catalogue name

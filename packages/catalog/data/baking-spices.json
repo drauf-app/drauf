@@ -53,7 +53,7 @@
   {
     "name": "Gemahlene Haselnüsse",
     "synonyms": ["Haselnüsse gemahlen"],
-    "icon": "🥜",
+    "icon": "🌰",
     "sizes": ["200 g"]
   },
   {
@@ -74,8 +74,8 @@
     "sizes": ["500 ml", "750 ml"],
     "varieties": ["nativ extra", "mild"]
   },
-  { "name": "Rapsöl", "synonyms": ["Öl", "Pflanzenöl"], "icon": "🛢️", "sizes": ["750 ml", "1 l"] },
-  { "name": "Sonnenblumenöl", "icon": "🛢️", "sizes": ["750 ml", "1 l"] },
+  { "name": "Rapsöl", "synonyms": ["Öl", "Pflanzenöl"], "icon": "🫗", "sizes": ["750 ml", "1 l"] },
+  { "name": "Sonnenblumenöl", "icon": "🫗", "sizes": ["750 ml", "1 l"] },
   {
     "name": "Essig",
     "synonyms": ["Balsamico", "Weißweinessig"],
@@ -98,8 +98,13 @@
   { "name": "Mayonnaise", "synonyms": ["Mayo"], "icon": "🥪", "sizes": ["250 ml", "500 ml"] },
   { "name": "Ahornsirup", "icon": "🍁", "sizes": ["250 ml"] },
   { "name": "Mandeln", "icon": "🥜", "sizes": ["200 g"] },
-  { "name": "Walnüsse", "synonyms": ["Walnuss", "Walnusskerne"], "icon": "🥜", "sizes": ["200 g"] },
-  { "name": "Haselnüsse", "synonyms": ["Haselnusskerne"], "icon": "🥜", "sizes": ["200 g"] },
+  {
+    "name": "Walnüsse",
+    "synonyms": ["Walnuss", "Walnusskerne", "Wallnüsse", "Wallnuss"],
+    "icon": "🌰",
+    "sizes": ["200 g"]
+  },
+  { "name": "Haselnüsse", "synonyms": ["Haselnusskerne"], "icon": "🌰", "sizes": ["200 g"] },
   { "name": "Kokosraspeln", "synonyms": ["Kokosflocken"], "icon": "🥥", "sizes": ["200 g"] },
   { "name": "Schokodrops", "synonyms": ["Schokotropfen"], "icon": "🍫" },
   { "name": "Zuckerstreusel", "synonyms": ["Streusel bunt"], "icon": "🍬" },
