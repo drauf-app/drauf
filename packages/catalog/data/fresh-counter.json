@@ -8,7 +8,7 @@
   },
   {
     "name": "Hähnchenbrust",
-    "synonyms": ["Hühnerbrust", "Hähnchenbrustfilet"],
+    "synonyms": ["Hühnerbrust", "Hähnchenbrustfilet", "Hähnchenbrustfilets"],
     "icon": "🍗",
     "sizes": ["400 g", "600 g"]
   },
@@ -23,7 +23,11 @@
     "icon": "🌭",
     "varieties": ["grob", "fein", "Rostbratwurst"]
   },
-  { "name": "Wiener Würstchen", "synonyms": ["Wiener", "Frankfurter"], "icon": "🌭" },
+  {
+    "name": "Wiener Würstchen",
+    "synonyms": ["Wiener", "Frankfurter", "Würstchen", "Brühwürstchen"],
+    "icon": "🌭"
+  },
   { "name": "Aufschnitt", "synonyms": ["Wurstaufschnitt"], "icon": "🥓" },
   { "name": "Schinken", "icon": "🥓", "varieties": ["gekocht", "roh", "Serrano"] },
   { "name": "Salami", "icon": "🥓" },

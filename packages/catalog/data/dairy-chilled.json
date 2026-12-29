@@ -113,6 +113,15 @@
   { "name": "Kefir", "icon": "🥛", "sizes": ["500 ml"] },
   { "name": "Blätterteig", "icon": "🥐", "sizes": ["275 g"] },
   { "name": "Pizzateig", "icon": "🍕", "sizes": ["400 g"] },
-  { "name": "Fischstäbchen", "icon": "🐟", "sizes": ["15 Stück"] },
-  { "name": "Fleischsalat", "icon": "🥗" }
+  { "name": "Fleischsalat", "icon": "🥗" },
+  { "name": "Gouda", "icon": "🧀", "sizes": ["400 g"], "varieties": ["jung", "mittelalt", "alt"] },
+  { "name": "Emmentaler", "icon": "🧀", "sizes": ["400 g"] },
+  {
+    "name": "Mandeldrink",
+    "synonyms": ["Mandelmilch"],
+    "icon": "🥛",
+    "sizes": ["1 l"],
+    "varieties": ["ungesüßt"]
+  },
+  { "name": "Schupfnudeln", "icon": "🥔", "sizes": ["500 g"] }
 ]

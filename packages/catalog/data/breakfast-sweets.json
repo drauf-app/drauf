@@ -33,7 +33,7 @@
   },
   {
     "name": "Kakao-Getränkepulver",
-    "synonyms": ["Kakaopulver gezuckert", "Trinkkakao"],
+    "synonyms": ["Kakaopulver gezuckert", "Trinkkakao", "Kakao"],
     "icon": "🍫",
     "sizes": ["400 g", "800 g"]
   },
@@ -65,5 +65,21 @@
   { "name": "Studentenfutter", "synonyms": ["Nussmischung"], "icon": "🥜", "sizes": ["200 g"] },
   { "name": "Honigwaffeln", "synonyms": ["Stroopwafels"], "icon": "🧇" },
   { "name": "Croissant-Aufbackteig", "synonyms": ["Aufbackcroissants"], "icon": "🥐" },
-  { "name": "Porridge", "synonyms": ["Haferbrei"], "icon": "🥣", "sizes": ["400 g"] }
+  { "name": "Porridge", "synonyms": ["Haferbrei"], "icon": "🥣", "sizes": ["400 g"] },
+  {
+    "name": "Haferflocken",
+    "icon": "🥣",
+    "sizes": ["500 g"],
+    "varieties": ["zart", "kernig"]
+  },
+  {
+    "name": "Honig",
+    "icon": "🍯",
+    "sizes": ["250 g", "500 g"],
+    "varieties": ["flüssig", "cremig", "Wald", "Blüten"]
+  },
+  { "name": "Chiasamen", "synonyms": ["Chia"], "icon": "🌾" },
+  { "name": "Pflaumenmus", "synonyms": ["Zwetschgenmus"], "icon": "🍯" },
+  { "name": "Lebkuchen", "synonyms": ["Pfefferkuchen"], "icon": "🍪" },
+  { "name": "Marshmallows", "icon": "🍬" }
 ]

@@ -127,7 +127,7 @@ export function buildCatalogIndex(items: CatalogItem[]): CatalogIndex {
           lastWord.length > key.length &&
           lastWord.endsWith(key)
         ) {
-          return item; // compound head: "Würzspinat" → Spinat
+          return item; // compound head: "Babyspinat" → Spinat
         }
       }
       return undefined;
