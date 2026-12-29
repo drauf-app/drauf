@@ -39,13 +39,24 @@ export const UI_ICONS = [
   '📦',
 ];
 
-/** UI_ICONS plus every catalogue item icon, from the catalogue data files. */
+/**
+ * Emoji the catalogue used to assign. Households may still have them stored
+ * as their own icon choice, so they stay bundled (and in the picker) even
+ * though no catalogue item points at them any more.
+ */
+export const RETIRED_CATALOG_ICONS = ['🌭', '🥪', '🧁', '🫙', '🛢️'];
+
+/**
+ * UI_ICONS, RETIRED_CATALOG_ICONS and every catalogue emoji icon, from the catalogue data files.
+ * Namespaced ids (the catalogue's own `drauf:` pack) are served by the
+ * server and skipped here.
+ */
 export function collectIcons(dataDir) {
-  const icons = new Set(UI_ICONS);
+  const icons = new Set([...UI_ICONS, ...RETIRED_CATALOG_ICONS]);
   for (const file of readdirSync(dataDir)) {
     if (!file.endsWith('.json')) continue;
     for (const item of JSON.parse(readFileSync(join(dataDir, file), 'utf8'))) {
-      if (typeof item.icon === 'string' && item.icon !== '') {
+      if (typeof item.icon === 'string' && item.icon !== '' && !item.icon.includes(':')) {
         icons.add(item.icon);
       }
     }

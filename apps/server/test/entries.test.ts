@@ -241,7 +241,7 @@ describe('list entry routes', () => {
 
     // A pick also overrides a catalogue match, and '' goes back to it.
     const milk = (await addItem({ name: 'Milch' })).json() as EntryView;
-    expect(milk.icon).toBe('🥛');
+    expect(milk.icon).toBe('drauf:getraenkekarton');
     const overridden = await ctx.app.inject({
       method: 'PATCH',
       url: `/api/lists/${listId}/entries/${milk.id}`,
@@ -255,7 +255,7 @@ describe('list entry routes', () => {
       headers: as(christian),
       payload: { icon: '' },
     });
-    expect((cleared.json() as EntryView).icon).toBe('🥛');
+    expect((cleared.json() as EntryView).icon).toBe('drauf:getraenkekarton');
   });
 
   it('persists an icon picked for an item without a usage row, e.g. after a rename (#71)', async () => {

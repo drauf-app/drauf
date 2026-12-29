@@ -46,6 +46,7 @@ COPY --from=build /app/packages/providers/dist packages/providers/dist
 COPY packages/catalog/package.json packages/catalog/
 COPY --from=build /app/packages/catalog/dist packages/catalog/dist
 COPY packages/catalog/data packages/catalog/data
+COPY packages/catalog/icons packages/catalog/icons
 # The workspace link @drauf/shared -> ../../../shared lives in the package's
 # own node_modules; without it the catalogue cannot resolve its import at
 # runtime (the build-only CI image check never caught that — the smoke test

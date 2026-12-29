@@ -1,6 +1,7 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { catalogIconsDir, loadCatalog } from '@drauf/catalog';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checkSvg, MAX_ICON_BYTES } from '../src/icons/sanitize.js';
 import { createLocalUser } from '../src/users/service.js';
@@ -17,6 +18,11 @@ interface Manifest {
   defaultPack: string;
   packs: Array<{ id: string; kind: string; source: string }>;
   icons: Array<{ id: string; kind: string; url: string }>;
+}
+
+/** The instance's own icons; the bundled `drauf` pack is always listed first. */
+function customIcons(manifest: Manifest) {
+  return manifest.icons.filter((icon) => icon.id.startsWith('custom:'));
 }
 
 describe('instance icons (#71)', () => {
@@ -62,8 +68,13 @@ describe('instance icons (#71)', () => {
 
     const manifest = (await getManifest()).json() as Manifest;
     expect(manifest.defaultPack).toBe('openmoji');
-    expect(manifest.packs.map((pack) => pack.id)).toEqual(['openmoji', 'fluent', 'custom']);
-    expect(manifest.icons).toEqual([
+    expect(manifest.packs.map((pack) => pack.id)).toEqual([
+      'openmoji',
+      'fluent',
+      'drauf',
+      'custom',
+    ]);
+    expect(customIcons(manifest)).toEqual([
       {
         id: 'custom:herbs',
         kind: 'color',
@@ -120,7 +131,7 @@ describe('instance icons (#71)', () => {
     await writeFile(join(dir, 'notes.txt'), 'not an icon');
 
     const manifest = (await getManifest()).json() as Manifest;
-    expect(manifest.icons).toEqual([]);
+    expect(customIcons(manifest)).toEqual([]);
     for (const url of ['/icons/custom/evil.svg', '/icons/custom/fake.png']) {
       const served = await ctx.app.inject({ method: 'GET', url });
       expect(served.statusCode).toBe(404);
@@ -197,13 +208,12 @@ describe('instance icons (#71)', () => {
     expect(conditional.statusCode).toBe(304);
 
     // Cached on disk under icons/.cache, which the scanner ignores.
-    const { readdir } = await import('node:fs/promises');
     const cached = await readdir(join(dir, '.cache'));
     expect(cached.some((name) => name.startsWith('jar.svg.') && name.endsWith('.64.png'))).toBe(
       true,
     );
     const manifest = (await getManifest()).json() as Manifest;
-    expect(manifest.icons.map((icon) => icon.id)).toEqual(['custom:jar']);
+    expect(customIcons(manifest).map((icon) => icon.id)).toEqual(['custom:jar']);
   });
 
   it('rejects raster sizes off the whitelist', async () => {
@@ -224,6 +234,91 @@ describe('instance icons (#71)', () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toBe('image/png');
     expect([...response.rawPayload]).toEqual([...PNG]);
+  });
+});
+
+describe('bundled catalogue icon pack (#113)', () => {
+  let dir: string;
+  let ctx: TestApp;
+  let token: string;
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'drauf-icons-'));
+    ctx = await createTestApp({ iconsDir: dir });
+    const created = await createLocalUser(ctx.database, {
+      username: 'christian',
+      password: PASSWORD,
+      displayName: 'christian',
+    });
+    if (!created.ok) throw new Error('fixture user not created');
+    const login = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { username: 'christian', password: PASSWORD },
+    });
+    token = (login.json() as { accessToken: string }).accessToken;
+  });
+
+  afterEach(async () => {
+    await ctx.close();
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  async function manifest(): Promise<Manifest> {
+    const response = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/icons',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    return response.json() as Manifest;
+  }
+
+  it('lists every pack icon as mono, ahead of instance icons, and serves it', async () => {
+    await writeFile(join(dir, 'becher.svg'), MONO_SVG); // Same key, other pack: no clash.
+    const icons = (await manifest()).icons;
+    const own = icons.filter((icon) => icon.id.startsWith('drauf:'));
+    const files = (await readdir(catalogIconsDir())).filter((file) => file.endsWith('.svg'));
+    expect(own.map((icon) => icon.id).sort()).toEqual(
+      files.map((file) => `drauf:${file.slice(0, -'.svg'.length)}`).sort(),
+    );
+    expect(own.every((icon) => icon.kind === 'mono')).toBe(true);
+    expect(icons.at(-1)?.id).toBe('custom:becher');
+
+    const served = await ctx.app.inject({ method: 'GET', url: '/icons/drauf/becher.svg' });
+    expect(served.statusCode).toBe(200);
+    expect(served.headers['content-type']).toBe('image/svg+xml');
+    expect(served.headers['content-security-policy']).toContain('sandbox');
+    expect(served.body).toBe(await readFile(join(catalogIconsDir(), 'becher.svg'), 'utf8'));
+  });
+
+  it('resolves every catalogue item icon of the pack', async () => {
+    const listed = new Set((await manifest()).icons.map((icon) => icon.id));
+    const used = loadCatalog()
+      .map((item) => item.icon)
+      .filter((icon) => icon.startsWith('drauf:'));
+    expect(used.length).toBeGreaterThan(0);
+    expect(used.filter((icon) => !listed.has(icon))).toEqual([]);
+  });
+
+  it('rasterizes pack icons into the data volume, not the read-only image', async () => {
+    const raster = await ctx.app.inject({
+      method: 'GET',
+      url: '/icons/drauf/mehl.svg?format=png&size=64',
+    });
+    expect(raster.statusCode).toBe(200);
+    expect(raster.headers['content-type']).toBe('image/png');
+    expect(raster.rawPayload.readUInt32BE(16)).toBe(64);
+    const cached = await readdir(join(dir, '.cache', 'drauf'));
+    expect(cached.some((name) => name.startsWith('mehl.svg.'))).toBe(true);
+    // The cache subfolder never shows up as an instance icon.
+    expect(customIcons(await manifest())).toEqual([]);
+  });
+
+  it('serves nothing outside the pack', async () => {
+    for (const url of ['/icons/drauf/missing.svg', '/icons/drauf/..%2Fdata%2Fmilch.json']) {
+      const served = await ctx.app.inject({ method: 'GET', url });
+      expect(served.statusCode).toBe(404);
+    }
   });
 });
 

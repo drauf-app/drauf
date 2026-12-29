@@ -136,7 +136,7 @@
   },
   {
     "name": "Pesto",
-    "icon": "🫙",
+    "icon": "drauf:vorratsglas",
     "sizes": ["190 g"],
     "varieties": ["Genovese", "Rosso"]
   },
@@ -154,7 +154,7 @@
   {
     "name": "Erdnussbutter",
     "synonyms": ["Erdnussmus"],
-    "icon": "🥜",
+    "icon": "drauf:erdnussbutter",
     "sizes": ["250 g", "350 g"]
   },
   {

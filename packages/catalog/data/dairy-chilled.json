@@ -2,11 +2,16 @@
   {
     "name": "Milch",
     "synonyms": ["Vollmilch", "Frischmilch"],
-    "icon": "🥛",
+    "icon": "drauf:getraenkekarton",
     "sizes": ["1 l"],
     "varieties": ["3,5 %", "1,5 %", "laktosefrei"]
   },
-  { "name": "Hafermilch", "synonyms": ["Haferdrink"], "icon": "🥛", "sizes": ["1 l"] },
+  {
+    "name": "Hafermilch",
+    "synonyms": ["Haferdrink"],
+    "icon": "drauf:pflanzendrink",
+    "sizes": ["1 l"]
+  },
   {
     "name": "Butter",
     "icon": "🧈",
@@ -24,30 +29,35 @@
   {
     "name": "Joghurt",
     "synonyms": ["Jogurt"],
-    "icon": "🥛",
+    "icon": "drauf:becher",
     "sizes": ["150 g", "500 g"],
     "varieties": ["Natur", "griechisch", "Vanille", "Erdbeere"]
   },
   {
     "name": "Quark",
     "synonyms": ["Topfen"],
-    "icon": "🥛",
+    "icon": "drauf:quarkschale",
     "sizes": ["250 g", "500 g"],
     "varieties": ["Magerstufe", "20 %", "40 %"]
   },
-  { "name": "Skyr", "icon": "🥛", "sizes": ["450 g"] },
+  { "name": "Skyr", "icon": "drauf:becher", "sizes": ["450 g"] },
   {
     "name": "Sahne",
     "synonyms": ["Schlagsahne", "Obers"],
-    "icon": "🥛",
+    "icon": "drauf:becher",
     "sizes": ["200 g", "500 g"]
   },
-  { "name": "Saure Sahne", "synonyms": ["Sauerrahm"], "icon": "🥛", "sizes": ["150 g", "200 g"] },
-  { "name": "Schmand", "icon": "🥛", "sizes": ["200 g"] },
+  {
+    "name": "Saure Sahne",
+    "synonyms": ["Sauerrahm"],
+    "icon": "drauf:becher",
+    "sizes": ["150 g", "200 g"]
+  },
+  { "name": "Schmand", "icon": "drauf:becher", "sizes": ["200 g"] },
   {
     "name": "Crème fraîche",
     "synonyms": ["Creme fraiche"],
-    "icon": "🥛",
+    "icon": "drauf:becher",
     "sizes": ["150 g", "200 g"]
   },
   {
@@ -88,7 +98,7 @@
   },
   {
     "name": "Frischkäse",
-    "icon": "🧀",
+    "icon": "drauf:quarkschale",
     "sizes": ["150 g", "300 g"],
     "varieties": ["Natur", "Kräuter"]
   },
@@ -98,7 +108,7 @@
   {
     "name": "Hüttenkäse",
     "synonyms": ["körniger Frischkäse", "Cottage Cheese"],
-    "icon": "🧀",
+    "icon": "drauf:quarkschale",
     "sizes": ["200 g"]
   },
   {
@@ -108,8 +118,8 @@
     "varieties": ["natur", "geräuchert"]
   },
   { "name": "Pudding", "icon": "🍮", "varieties": ["Vanille", "Schoko"] },
-  { "name": "Kaffeesahne", "synonyms": ["Kondensmilch"], "icon": "🥛" },
-  { "name": "Buttermilch", "icon": "🥛", "sizes": ["500 ml"] },
+  { "name": "Kaffeesahne", "synonyms": ["Kondensmilch"], "icon": "drauf:getraenkekarton" },
+  { "name": "Buttermilch", "icon": "drauf:getraenkekarton", "sizes": ["500 ml"] },
   { "name": "Kefir", "icon": "🥛", "sizes": ["500 ml"] },
   { "name": "Blätterteig", "icon": "🥐", "sizes": ["275 g"] },
   { "name": "Pizzateig", "icon": "🍕", "sizes": ["400 g"] },
@@ -119,7 +129,7 @@
   {
     "name": "Mandeldrink",
     "synonyms": ["Mandelmilch"],
-    "icon": "🥛",
+    "icon": "drauf:pflanzendrink",
     "sizes": ["1 l"],
     "varieties": ["ungesüßt"]
   },

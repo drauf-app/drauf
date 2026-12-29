@@ -1,6 +1,13 @@
-import { BASE_CATEGORY_KEYS, normalizeItemName, parseSize } from '@drauf/shared';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { BASE_CATEGORY_KEYS, normalizeItemName, parseIconId, parseSize } from '@drauf/shared';
 import { describe, expect, it } from 'vitest';
-import { buildCatalogIndex, loadCatalog } from '../src/index.js';
+import {
+  buildCatalogIndex,
+  CATALOG_ICON_PACK,
+  catalogIconsDir,
+  loadCatalog,
+} from '../src/index.js';
 
 const items = loadCatalog();
 
@@ -20,6 +27,30 @@ describe('catalogue data', () => {
   it('has an icon on every item', () => {
     for (const item of items) {
       expect(item.icon.length, item.name).toBeGreaterThan(0);
+    }
+  });
+
+  it('uses only emoji or icons of its own pack, and every pack icon exists', () => {
+    for (const item of items) {
+      const ref = parseIconId(item.icon);
+      if (ref.type === 'pack') {
+        expect(ref.pack, item.name).toBe(CATALOG_ICON_PACK);
+        expect(existsSync(join(catalogIconsDir(), `${ref.key}.svg`)), item.name).toBe(true);
+      }
+    }
+  });
+
+  it('draws its pack icons as black strokes on a 72×72 grid only', () => {
+    const files = readdirSync(catalogIconsDir()).filter((file) => file.endsWith('.svg'));
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const svg = readFileSync(join(catalogIconsDir(), file), 'utf8');
+      expect(svg, file).toContain('viewBox="0 0 72 72"');
+      const paints = [...svg.matchAll(/(?:fill|stroke)="([^"]*)"/g)].map((match) => match[1]);
+      expect(
+        paints.filter((paint) => paint !== 'none' && paint !== '#000000'),
+        file,
+      ).toEqual([]);
     }
   });
 

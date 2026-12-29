@@ -1,7 +1,12 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "files": {
-    "includes": ["**", "!apps/web/public/openmoji", "!apps/web/public/fluent"]
+    "includes": [
+      "**",
+      "!apps/web/public/openmoji",
+      "!apps/web/public/fluent",
+      "!packages/catalog/icons"
+    ]
   },
   "vcs": {
     "enabled": true,
